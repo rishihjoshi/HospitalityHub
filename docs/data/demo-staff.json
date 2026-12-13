@@ -1,0 +1,88 @@
+{
+  "weekOf": "2026-12-14",
+  "days": ["Mon 14", "Tue 15", "Wed 16", "Thu 17", "Fri 18", "Sat 19", "Sun 20"],
+  "standards": { "checkout": 30, "stayover": 15, "pet": 10, "shiftMin": 450 },
+  "presets": [
+    { "label": "Housekeeping 8:00–3:30", "start": "08:00", "end": "15:30" },
+    { "label": "AM desk 7:00–3:00", "start": "07:00", "end": "15:00" },
+    { "label": "PM desk 3:00–11:00", "start": "15:00", "end": "23:00" },
+    { "label": "Maintenance 9:00–5:00", "start": "09:00", "end": "17:00" }
+  ],
+  "staff": [
+    { "id": "st1", "name": "Maria Lopez", "role": "Housekeeper" },
+    { "id": "st2", "name": "Dana Price", "role": "Housekeeper" },
+    { "id": "st3", "name": "Luis Romero", "role": "Housekeeper" },
+    { "id": "st4", "name": "Ana Silva", "role": "Housekeeper" },
+    { "id": "st5", "name": "Keisha Grant", "role": "Housekeeper" },
+    { "id": "st6", "name": "Ryan Cole", "role": "Front desk" },
+    { "id": "st7", "name": "Beth Nguyen", "role": "Front desk" },
+    { "id": "st8", "name": "Omar Reed", "role": "Maintenance" }
+  ],
+  "shifts": [
+    { "staffId": "st1", "propertyId": "s8", "day": 0, "start": "08:00", "end": "15:30" },
+    { "staffId": "st1", "propertyId": "s8", "day": 1, "start": "08:00", "end": "15:30" },
+    { "staffId": "st1", "propertyId": "s8", "day": 2, "start": "08:00", "end": "15:30" },
+    { "staffId": "st1", "propertyId": "s8", "day": 3, "start": "08:00", "end": "15:30" },
+    { "staffId": "st1", "propertyId": "s8", "day": 4, "start": "08:00", "end": "15:30" },
+    { "staffId": "st2", "propertyId": "s8", "day": 2, "start": "08:00", "end": "15:30" },
+    { "staffId": "st2", "propertyId": "s8", "day": 3, "start": "08:00", "end": "15:30" },
+    { "staffId": "st2", "propertyId": "s8", "day": 4, "start": "08:00", "end": "15:30" },
+    { "staffId": "st2", "propertyId": "s8", "day": 5, "start": "08:00", "end": "15:30" },
+    { "staffId": "st2", "propertyId": "s8", "day": 6, "start": "08:00", "end": "15:30" },
+    { "staffId": "st3", "propertyId": "qi", "day": 0, "start": "08:00", "end": "15:30" },
+    { "staffId": "st3", "propertyId": "qi", "day": 1, "start": "08:00", "end": "15:30" },
+    { "staffId": "st3", "propertyId": "qi", "day": 2, "start": "08:00", "end": "15:30" },
+    { "staffId": "st3", "propertyId": "qi", "day": 3, "start": "08:00", "end": "15:30" },
+    { "staffId": "st3", "propertyId": "qi", "day": 4, "start": "08:00", "end": "15:30" },
+    { "staffId": "st4", "propertyId": "qi", "day": 0, "start": "08:00", "end": "15:30" },
+    { "staffId": "st4", "propertyId": "qi", "day": 3, "start": "08:00", "end": "15:30" },
+    { "staffId": "st4", "propertyId": "qi", "day": 4, "start": "08:00", "end": "15:30" },
+    { "staffId": "st4", "propertyId": "qi", "day": 5, "start": "08:00", "end": "15:30" },
+    { "staffId": "st4", "propertyId": "qi", "day": 6, "start": "08:00", "end": "15:30" },
+    { "staffId": "st5", "propertyId": "s8", "day": 0, "start": "08:00", "end": "15:30" },
+    { "staffId": "st5", "propertyId": "qi", "day": 1, "start": "08:00", "end": "15:30" },
+    { "staffId": "st5", "propertyId": "qi", "day": 2, "start": "08:00", "end": "15:30" },
+    { "staffId": "st5", "propertyId": "qi", "day": 3, "start": "08:00", "end": "15:30" },
+    { "staffId": "st5", "propertyId": "s8", "day": 5, "start": "08:00", "end": "15:30" },
+    { "staffId": "st5", "propertyId": "s8", "day": 6, "start": "08:00", "end": "15:30" },
+    { "staffId": "st6", "propertyId": "s8", "day": 0, "start": "07:00", "end": "15:00" },
+    { "staffId": "st6", "propertyId": "s8", "day": 1, "start": "07:00", "end": "15:00" },
+    { "staffId": "st6", "propertyId": "s8", "day": 2, "start": "07:00", "end": "15:00" },
+    { "staffId": "st6", "propertyId": "s8", "day": 3, "start": "07:00", "end": "15:00" },
+    { "staffId": "st6", "propertyId": "s8", "day": 4, "start": "07:00", "end": "15:00" },
+    { "staffId": "st7", "propertyId": "qi", "day": 0, "start": "15:00", "end": "23:00" },
+    { "staffId": "st7", "propertyId": "qi", "day": 1, "start": "15:00", "end": "23:00" },
+    { "staffId": "st7", "propertyId": "qi", "day": 2, "start": "15:00", "end": "23:00" },
+    { "staffId": "st7", "propertyId": "qi", "day": 3, "start": "15:00", "end": "23:00" },
+    { "staffId": "st7", "propertyId": "s8", "day": 5, "start": "07:00", "end": "15:00" },
+    { "staffId": "st8", "propertyId": "s8", "day": 0, "start": "09:00", "end": "17:00" },
+    { "staffId": "st8", "propertyId": "qi", "day": 1, "start": "09:00", "end": "17:00" },
+    { "staffId": "st8", "propertyId": "s8", "day": 2, "start": "09:00", "end": "17:00" },
+    { "staffId": "st8", "propertyId": "qi", "day": 3, "start": "09:00", "end": "17:00" },
+    { "staffId": "st8", "propertyId": "s8", "day": 4, "start": "09:00", "end": "17:00" }
+  ],
+  "openShifts": [
+    { "propertyId": "s8", "day": 5, "role": "Housekeeper", "start": "08:00", "end": "15:30" },
+    { "propertyId": "qi", "day": 6, "role": "Front desk", "start": "15:00", "end": "23:00" }
+  ],
+  "occupancy": {
+    "s8": [
+      { "checkouts": 14, "stayovers": 18, "arrivals": 15, "petRooms": 2 },
+      { "checkouts": 12, "stayovers": 20, "arrivals": 10, "petRooms": 2 },
+      { "checkouts": 10, "stayovers": 22, "arrivals": 12, "petRooms": 3 },
+      { "checkouts": 12, "stayovers": 20, "arrivals": 14, "petRooms": 2 },
+      { "checkouts": 8, "stayovers": 18, "arrivals": 24, "petRooms": 2 },
+      { "checkouts": 22, "stayovers": 14, "arrivals": 18, "petRooms": 4 },
+      { "checkouts": 26, "stayovers": 6, "arrivals": 9, "petRooms": 3 }
+    ],
+    "qi": [
+      { "checkouts": 16, "stayovers": 24, "arrivals": 18, "petRooms": 3 },
+      { "checkouts": 14, "stayovers": 26, "arrivals": 15, "petRooms": 2 },
+      { "checkouts": 12, "stayovers": 28, "arrivals": 16, "petRooms": 2 },
+      { "checkouts": 18, "stayovers": 26, "arrivals": 20, "petRooms": 3 },
+      { "checkouts": 14, "stayovers": 22, "arrivals": 28, "petRooms": 2 },
+      { "checkouts": 20, "stayovers": 12, "arrivals": 22, "petRooms": 3 },
+      { "checkouts": 24, "stayovers": 4, "arrivals": 10, "petRooms": 2 }
+    ]
+  }
+}
