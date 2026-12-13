@@ -1,0 +1,11 @@
+[
+  ["Driver's license number (plain or hashed)", "Virginia § 59.1-443.3 limits keeping scanned license data"],
+  ["Date of birth", "Only a yes/no \"age verified\" is kept"],
+  ["Scanned address", "Address is optional and typed by the guest"],
+  ["License image / barcode contents", "Stays with the scanner vendor"],
+  ["Children's names, ages, birthdates", "Counts and optional age bands only"],
+  ["Service animals", "ADA: a record implies a disability, so there is no field"],
+  ["Payment card data", "Stays in the property system; keeps the registry out of PCI scope"],
+  ["Loyalty numbers", "Yes/no only; the number stays in Choice Privileges / Wyndham Rewards"],
+  ["Payroll, wage, HR data", "Stays in the purchased scheduling / payroll tool"]
+]
