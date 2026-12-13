@@ -137,7 +137,27 @@ Wordmark-first identity:
 
 - "HospitalityHub" set in DM Sans SemiBold.
 - Midnight Navy wordmark on light backgrounds; white wordmark on Steel Blue backgrounds.
-- A simple abstract symbol for connected guest experiences or a welcoming doorway. The current mark is an open doorway arch in white with a Pale Gold threshold ([`docs/icons/icon.svg`](docs/icons/icon.svg)).
+- A simple abstract symbol for connected guest experiences or a welcoming doorway.
+
+### Golden Arc Emblem (app icon)
+
+The app icon is the **Golden Arc Emblem**: a cream serif "H" on a Midnight Navy rounded square, crossed by a Pale Gold arc, with a thin gold border. The arc connects the two uprights, standing for one guest connected across properties.
+
+| File | Use |
+| --- | --- |
+| `brand/HospitalityHub Golden Arc Emblem.png` | Master artwork (1254 × 1254) |
+| `docs/icons/icon-192.png`, `icon-512.png` | PWA icon, header logo; rounded, transparent corners |
+| `docs/icons/icon-maskable-512.png` | Android adaptive icon; full bleed, emblem inside the 80% safe zone |
+| `docs/icons/apple-touch-icon.png` | iOS home screen (180 × 180, opaque; iOS rounds it) |
+| `docs/icons/favicon-64.png` | Browser tab |
+
+Keep clear space around the emblem of at least a quarter of its width. Don't recolor, stretch or add effects to it.
+
+### Hero image
+
+`brand/Connected Hospitality, Elevated Guest Experiences.png` is the key visual: a warm, calm hotel front desk with the wordmark, the tagline, and a "Returning guest" card. The web copies are WebP (`docs/img/`). On phones, a crop showing only the front-desk scene is used, because the image's own text would be too small to read.
+
+Because the headline is baked into the image, give it full alt text, and keep the real page heading as HTML text.
 - Avoid generic AI sparkles, robotic imagery, or overly elaborate hotel icons.
 
 ---
