@@ -7,13 +7,13 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black">
   <meta name="apple-mobile-web-app-title" content="HospitalityHub">
-  <link rel="apple-touch-icon" href="./icons/icon-192.png">
+  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
   <meta name="application-name" content="HospitalityHub">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="theme-color" content="#5D717B">
   <meta name="description" content="HospitalityHub: a shared guest registry for the Super 8 and Quality Inn. Proposal, database design and demo.">
   <link rel="manifest" href="./manifest.json">
-  <link rel="icon" type="image/svg+xml" href="./icons/icon.svg">
+  <link rel="icon" type="image/png" sizes="64x64" href="./icons/favicon-64.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap">
@@ -54,7 +54,7 @@
 <div id="app">
   <header class="app-header">
     <div class="brand">
-      <svg class="logo" viewBox="0 0 512 512" aria-hidden="true"><rect width="512" height="512" rx="112" fill="#17283F"/><path d="M184 392V236a72 72 0 0 1 144 0v156" fill="none" stroke="#FFFFFF" stroke-width="36" stroke-linecap="round" stroke-linejoin="round"/><rect x="128" y="380" width="256" height="28" rx="14" fill="#E9D9AE"/></svg>
+      <img class="logo" src="./icons/icon-192.png" width="36" height="36" alt="">
       <div><strong>HospitalityHub</strong><small>Every Guest. Every Stay. Connected.<span class="wide-only"> · Guest registry proposal</span></small></div>
     </div>
   </header>
@@ -75,6 +75,12 @@
     <!-- ───────── 01 · SOLUTION APPROACH ───────── -->
     <section id="panel-approach" class="page" role="tabpanel" aria-labelledby="tab-approach">
       <div class="cover">
+        <picture class="hero">
+          <source media="(max-width: 699px)" srcset="./img/hero-mobile-800.webp" width="800" height="794">
+          <img src="./img/hero-1200.webp" srcset="./img/hero-1200.webp 1200w, ./img/hero-1774.webp 1774w" sizes="(min-width: 1240px) 1180px, 100vw"
+               width="1200" height="600" fetchpriority="high" decoding="async"
+               alt="HospitalityHub: Every Guest. Every Stay. Connected. A smarter way to manage guest relationships across properties. A hotel front desk with a 'Returning guest' notification on screen.">
+        </picture>
         <p class="eyebrow">Proposal · December 2026</p>
         <h1>One guest registry for both hotels</h1>
         <p class="lead">A small, secure web app that answers three questions at the front desk: <em>have we seen this guest at either property, how did those stays go, and who are our repeat guests and crews?</em> Bookings stay in the brand systems; the registry adds what they can't see.</p>

@@ -106,7 +106,7 @@ a { color: var(--primary-ink); }
   color: var(--on-primary);
 }
 .brand { display: flex; gap: var(--s-3); align-items: center; width: 100%; max-width: 1180px; margin: 0 auto; }
-.logo { width: 34px; height: 34px; flex-shrink: 0; }
+.logo { width: 36px; height: 36px; flex-shrink: 0; border-radius: 9px; }
 .brand strong { font-family: var(--font-head); font-size: 20px; font-weight: 600; letter-spacing: -.01em; display: block; line-height: 1.2; }
 .brand small { display: block; color: var(--on-primary); font-size: 12.5px; }
 
@@ -421,3 +421,8 @@ textarea:focus { outline: 2px solid var(--ring); outline-offset: 0; border-color
 ul.plain { list-style: none; padding: 0; margin: 0; }
 ul.plain li { padding: 2px 0; }
 @media (max-width: 599px) { .wide-only { display: none; } }
+
+/* ── Hero banner (Tab 1). Image carries its own headline; the real h1 follows it. ── */
+.hero { display: block; margin: 0 0 var(--s-6); border-radius: var(--radius-md); overflow: hidden; box-shadow: var(--shadow-lg); background: var(--surface-2); }
+.hero img { display: block; width: 100%; height: auto; aspect-ratio: 800 / 794; object-fit: cover; }
+@media (min-width: 700px) { .hero img { aspect-ratio: 2 / 1; } }
