@@ -20,16 +20,95 @@ export function nights(stay) {
 }
 
 /**
- * Front-desk search: full phone number, or last name (2+ letters).
+ * Front-desk search: full phone number, full email, or last name (2+ letters).
  * Short / partial queries return nothing (no browsing the guest list). Max 5 rows.
  */
 export function findMatches(guests, q) {
   const query = String(q ?? '').trim();
   const phone = normalizePhone(query);
   if (phone) return guests.filter(g => normalizePhone(g.phone) === phone).slice(0, 5);
+  if (query.includes('@')) return guests.filter(g => g.email && g.email.toLowerCase() === query.toLowerCase()).slice(0, 5);
   if (/\d/.test(query) || query.length < 2) return [];
   const name = query.toLowerCase();
   return guests.filter(g => g.lastName.toLowerCase().startsWith(name)).slice(0, 5);
+}
+
+/**
+ * Possible matches for an imported booking: phone first, then email, then name as tiebreaker.
+ * Returns [{ guest, reason }] ranked; staff must confirm. Never auto-merge, never license data.
+ */
+export function matchBooking(guests, b) {
+  const phone = normalizePhone(b.phone);
+  const email = String(b.email ?? '').toLowerCase();
+  const out = [];
+  for (const g of guests) {
+    const reasons = [];
+    if (phone && normalizePhone(g.phone) === phone) reasons.push('phone');
+    if (email && g.email && g.email.toLowerCase() === email) reasons.push('email');
+    const sameName = g.lastName.toLowerCase() === String(b.lastName ?? '').toLowerCase()
+      && g.firstName[0]?.toLowerCase() === String(b.firstName ?? '')[0]?.toLowerCase();
+    if (!reasons.length && !sameName) continue;
+    if (sameName) reasons.push('name');
+    const rank = reasons.includes('phone') ? 0 : reasons.includes('email') ? 1 : 2;
+    out.push({ guest: g, reason: reasons.join(' + '), rank });
+  }
+  return out.sort((a, b2) => a.rank - b2.rank).slice(0, 5);
+}
+
+/** Flag lifecycle: expires at reviewBy unless renewed; "expiring" in the last 60 days. */
+export function flagStatus(flag, todayISO) {
+  if (flag.reviewBy <= todayISO) return 'expired';
+  const days = (Date.parse(flag.reviewBy) - Date.parse(todayISO)) / DAY_MS;
+  return days <= 60 ? 'expiring' : 'active';
+}
+
+export function addMonths(iso, n) {
+  const d = new Date(iso + 'T00:00:00Z');
+  d.setUTCMonth(d.getUTCMonth() + n);
+  return d.toISOString().slice(0, 10);
+}
+
+/** Guest record deletion date: 3 years after the last departure (lawyer to confirm period). */
+export function retentionDate(stays, years = 3) {
+  const last = stays.filter(s => s.status !== 'cancelled').map(s => s.departure).sort().pop();
+  return last ? addMonths(last, years * 12) : null;
+}
+
+/**
+ * Manager merge of a duplicate guest: moves stays, flags, consent and pet profiles to `keepId`,
+ * fills blank profile fields from the duplicate, then removes it. Mutates `data`.
+ */
+export function mergeGuests(data, keepId, dropId) {
+  if (keepId === dropId) throw new Error('Pick two different guests');
+  const keep = data.guests.find(g => g.id === keepId);
+  const drop = data.guests.find(g => g.id === dropId);
+  if (!keep || !drop) throw new Error('Guest not found');
+  for (const list of [data.stays, data.flags, data.consent]) {
+    for (const r of list) if (r.guestId === dropId) r.guestId = keepId;
+  }
+  for (const k of ['email', 'address', 'accountId']) if (!keep[k] && drop[k]) keep[k] = drop[k];
+  keep.preferences = [...new Set([...(keep.preferences ?? []), ...(drop.preferences ?? [])])];
+  keep.pets = [...(keep.pets ?? []), ...(drop.pets ?? []).filter(p => !(keep.pets ?? []).some(k => k.name === p.name))];
+  keep.loyaltyMember = keep.loyaltyMember || drop.loyaltyMember;
+  data.guests = data.guests.filter(g => g.id !== dropId);
+  return keep;
+}
+
+/** Possible duplicate pairs (same phone or same email).
+ *  ponytail: O(n²) scan is fine for the demo; production uses indexed SQL on phone_e164 / email_lower. */
+export function duplicateCandidates(guests) {
+  const pairs = [];
+  for (let i = 0; i < guests.length; i++) {
+    for (let j = i + 1; j < guests.length; j++) {
+      const a = guests[i], b = guests[j];
+      const why = [];
+      if (normalizePhone(a.phone) && normalizePhone(a.phone) === normalizePhone(b.phone)) why.push('same phone');
+      if (a.email && a.email.toLowerCase() === (b.email ?? '').toLowerCase()) why.push('same email');
+      if (a.lastName.toLowerCase() === b.lastName.toLowerCase() && a.firstName[0]?.toLowerCase() === b.firstName[0]?.toLowerCase()) why.push('similar name');
+      if (why.includes('same phone') || why.includes('same email')) pairs.push({ a, b, why });
+    }
+  }
+  return pairs;
 }
 
 /** Repeat guests: 3+ stays or 10+ nights across both hotels, grouped by company/crew. */
@@ -93,4 +172,23 @@ export function forecastHousekeepers(day, std = DEFAULT_STANDARDS) {
 
 export function shiftHours(shift) {
   return hoursOf(shift);
+}
+
+/* ── ID scanner API (existing subscription) ── */
+
+/** Allowlist: the only scan fields that may be saved, after the guest confirms them.
+ *  Photo, date of birth, license number, street, ZIP and expiry are shown on screen, never returned here. */
+export function scanPrefill(scan) {
+  return { firstName: scan.firstName, lastName: scan.lastName, address: [scan.city, scan.state].filter(Boolean).join(', ') };
+}
+
+/** Checks done on screen. Only the yes/no outcome (ageOK) is stored. */
+export function scanCheck(scan, booking, today, minAge = 21) {
+  const [y, m, d] = scan.dob.split('-').map(Number);
+  const [ty, tm, td] = today.split('-').map(Number);
+  const age = ty - y - (tm < m || (tm === m && td < d) ? 1 : 0);
+  const expired = scan.expires < today;
+  const nameMatch = scan.lastName.toLowerCase() === booking.lastName.toLowerCase()
+    && scan.firstName[0]?.toLowerCase() === booking.firstName[0]?.toLowerCase();
+  return { ageOK: age >= minAge && !expired, expired, nameMatch };
 }

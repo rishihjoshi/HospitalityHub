@@ -1,8 +1,8 @@
 {
   "consentWording": { "version": "v1-2026-12", "text": "Yes, email me occasional offers from this hotel. I can unsubscribe at any time." },
   "properties": [
-    { "id": "s8", "name": "Super 8", "brand": "Wyndham", "state": "VA (TBC)", "petFee": 20, "petFeeBasis": "night", "maxPets": 2, "petWeightLimitLb": 50 },
-    { "id": "qi", "name": "Quality Inn", "brand": "Choice", "state": "NC (TBC)", "petFee": 30, "petFeeBasis": "stay", "maxPets": 2, "petWeightLimitLb": 40 }
+    { "id": "s8", "name": "Super 8", "brand": "Wyndham", "state": "VA (TBC)", "petFee": 20, "petFeeBasis": "night", "maxPets": 2, "petWeightLimitLb": 50, "minCheckinAge": 21 },
+    { "id": "qi", "name": "Quality Inn", "brand": "Choice", "state": "NC (TBC)", "petFee": 30, "petFeeBasis": "stay", "maxPets": 2, "petWeightLimitLb": 40, "minCheckinAge": 21 }
   ],
   "rooms": [
     { "id": "s8-101", "propertyId": "s8", "number": "101", "type": "King", "floor": 1, "petFriendly": true, "accessible": true, "maxOccupancy": 3 },
@@ -29,21 +29,22 @@
     { "id": "a3", "name": "Piedmont Rail Inspection", "type": "company" }
   ],
   "guests": [
-    { "id": "g1", "firstName": "James", "lastName": "Carter", "phone": "(540) 555-0101", "email": "jcarter@example.com", "accountId": "a1", "preferences": ["Ground floor"], "loyaltyMember": true, "pets": [] },
-    { "id": "g2", "firstName": "Luis", "lastName": "Ortega", "phone": "540-555-0102", "email": "", "accountId": "a1", "preferences": ["Quiet room"], "loyaltyMember": false, "pets": [] },
-    { "id": "g3", "firstName": "Tom", "lastName": "Whitfield", "phone": "540.555.0103", "email": "", "accountId": "a1", "preferences": [], "loyaltyMember": false, "pets": [] },
-    { "id": "g4", "firstName": "Darnell", "lastName": "Hayes", "phone": "(336) 555-0104", "email": "dhayes@example.com", "accountId": "a2", "preferences": ["Quiet room", "Away from elevator"], "loyaltyMember": true, "pets": [] },
-    { "id": "g5", "firstName": "Mike", "lastName": "Brennan", "phone": "336-555-0105", "email": "", "accountId": "a2", "preferences": [], "loyaltyMember": false, "pets": [] },
-    { "id": "g6", "firstName": "Sarah", "lastName": "Mitchell", "phone": "(434) 555-0106", "email": "smitchell@example.com", "accountId": null, "preferences": ["Ground floor", "Near exit"], "loyaltyMember": true, "pets": [{ "name": "Bella", "species": "Dog", "size": "Medium" }] },
-    { "id": "g7", "firstName": "Priya", "lastName": "Patel", "phone": "(919) 555-0107", "email": "ppatel@example.com", "accountId": "a3", "preferences": ["High floor"], "loyaltyMember": true, "pets": [] },
-    { "id": "g8", "firstName": "Kevin", "lastName": "Doyle", "phone": "(276) 555-0108", "email": "", "accountId": null, "preferences": [], "loyaltyMember": false, "pets": [] },
-    { "id": "g9", "firstName": "Angela", "lastName": "Brooks", "phone": "(704) 555-0109", "email": "abrooks@example.com", "accountId": null, "preferences": ["Ground floor"], "loyaltyMember": false, "pets": [] },
-    { "id": "g10", "firstName": "Robert", "lastName": "Kim", "phone": "(540) 555-0110", "email": "", "accountId": null, "preferences": [], "loyaltyMember": false, "pets": [] },
-    { "id": "g11", "firstName": "Emily", "lastName": "Turner", "phone": "(434) 555-0111", "email": "eturner@example.com", "accountId": null, "preferences": ["Quiet room"], "loyaltyMember": false, "pets": [{ "name": "Miso", "species": "Cat", "size": "Small" }] },
-    { "id": "g12", "firstName": "Chris", "lastName": "Walker", "phone": "(336) 555-0112", "email": "", "accountId": null, "preferences": [], "loyaltyMember": false, "pets": [] },
-    { "id": "g13", "firstName": "Maria", "lastName": "Gonzalez", "phone": "(919) 555-0113", "email": "", "accountId": null, "preferences": [], "loyaltyMember": true, "pets": [] },
-    { "id": "g14", "firstName": "David", "lastName": "Carter", "phone": "(804) 555-0114", "email": "", "accountId": "a3", "preferences": [], "loyaltyMember": false, "pets": [] },
-    { "id": "g15", "firstName": "Jessica", "lastName": "Lane", "phone": "(540) 555-0115", "email": "jlane@example.com", "accountId": null, "preferences": ["Near exit"], "loyaltyMember": false, "pets": [] }
+    { "id": "g1", "firstName": "James", "lastName": "Carter", "phone": "(540) 555-0101", "email": "jcarter@example.com", "accountId": "a1", "preferences": ["Ground floor"], "loyaltyMember": true, "pets": [], "address": "" },
+    { "id": "g2", "firstName": "Luis", "lastName": "Ortega", "phone": "540-555-0102", "email": "", "accountId": "a1", "preferences": ["Quiet room"], "loyaltyMember": false, "pets": [], "address": "" },
+    { "id": "g3", "firstName": "Tom", "lastName": "Whitfield", "phone": "540.555.0103", "email": "", "accountId": "a1", "preferences": [], "loyaltyMember": false, "pets": [], "address": "" },
+    { "id": "g4", "firstName": "Darnell", "lastName": "Hayes", "phone": "(336) 555-0104", "email": "dhayes@example.com", "accountId": "a2", "preferences": ["Quiet room", "Away from elevator"], "loyaltyMember": true, "pets": [], "address": "" },
+    { "id": "g5", "firstName": "Mike", "lastName": "Brennan", "phone": "336-555-0105", "email": "", "accountId": "a2", "preferences": [], "loyaltyMember": false, "pets": [], "address": "" },
+    { "id": "g6", "firstName": "Sarah", "lastName": "Mitchell", "phone": "(434) 555-0106", "email": "smitchell@example.com", "accountId": null, "preferences": ["Ground floor", "Near exit"], "loyaltyMember": true, "pets": [{ "name": "Bella", "species": "Dog", "size": "Medium" }], "address": "" },
+    { "id": "g7", "firstName": "Priya", "lastName": "Patel", "phone": "(919) 555-0107", "email": "ppatel@example.com", "accountId": "a3", "preferences": ["High floor"], "loyaltyMember": true, "pets": [], "address": "" },
+    { "id": "g8", "firstName": "Kevin", "lastName": "Doyle", "phone": "(276) 555-0108", "email": "", "accountId": null, "preferences": [], "loyaltyMember": false, "pets": [], "address": "" },
+    { "id": "g9", "firstName": "Angela", "lastName": "Brooks", "phone": "(704) 555-0109", "email": "abrooks@example.com", "accountId": null, "preferences": ["Ground floor"], "loyaltyMember": false, "pets": [], "address": "" },
+    { "id": "g10", "firstName": "Robert", "lastName": "Kim", "phone": "(540) 555-0110", "email": "", "accountId": null, "preferences": [], "loyaltyMember": false, "pets": [], "address": "" },
+    { "id": "g11", "firstName": "Emily", "lastName": "Turner", "phone": "(434) 555-0111", "email": "eturner@example.com", "accountId": null, "preferences": ["Quiet room"], "loyaltyMember": false, "pets": [{ "name": "Miso", "species": "Cat", "size": "Small" }], "address": "" },
+    { "id": "g12", "firstName": "Chris", "lastName": "Walker", "phone": "(336) 555-0112", "email": "", "accountId": null, "preferences": [], "loyaltyMember": false, "pets": [], "address": "" },
+    { "id": "g13", "firstName": "Maria", "lastName": "Gonzalez", "phone": "(919) 555-0113", "email": "", "accountId": null, "preferences": [], "loyaltyMember": true, "pets": [], "address": "" },
+    { "id": "g14", "firstName": "David", "lastName": "Carter", "phone": "(804) 555-0114", "email": "", "accountId": "a3", "preferences": [], "loyaltyMember": false, "pets": [], "address": "" },
+    { "id": "g15", "firstName": "Jessica", "lastName": "Lane", "phone": "(540) 555-0115", "email": "jlane@example.com", "accountId": null, "preferences": ["Near exit"], "loyaltyMember": false, "pets": [], "address": "" },
+    { "id": "g16", "firstName": "Jim", "lastName": "Carter", "phone": "(540) 555-0116", "email": "jcarter@example.com", "address": "", "accountId": null, "preferences": ["Quiet room"], "loyaltyMember": false, "pets": [] }
   ],
   "stays": [
     { "id": "r1", "propertyId": "s8", "confirmationNo": "W7K2P9", "guestId": "g1", "roomId": "s8-101", "arrival": "2026-03-02", "departure": "2026-03-06", "adults": 1, "children": 0, "pets": [], "ageVerified": true, "rateType": "Negotiated company", "status": "checked_out" },
@@ -73,7 +74,16 @@
     { "id": "r25", "propertyId": "s8", "confirmationNo": "W8B1V8", "guestId": "g12", "roomId": "s8-203", "arrival": "2026-04-24", "departure": "2026-05-01", "adults": 1, "children": 0, "pets": [], "ageVerified": true, "rateType": "Regular", "status": "checked_out" },
     { "id": "r26", "propertyId": "qi", "confirmationNo": "74399007", "guestId": "g13", "roomId": "qi-103", "arrival": "2026-09-05", "departure": "2026-09-07", "adults": 2, "children": 1, "pets": [], "ageVerified": true, "rateType": "Regular", "status": "checked_out" },
     { "id": "r27", "propertyId": "qi", "confirmationNo": "74950022", "guestId": "g14", "roomId": "qi-202", "arrival": "2026-11-09", "departure": "2026-11-12", "adults": 1, "children": 0, "pets": [], "ageVerified": true, "rateType": "Negotiated company", "status": "checked_out" },
-    { "id": "r28", "propertyId": "s8", "confirmationNo": "W9C4J2", "guestId": "g15", "roomId": "s8-103", "arrival": "2026-11-27", "departure": "2026-11-29", "adults": 2, "children": 0, "pets": [], "ageVerified": true, "rateType": "Regular", "status": "cancelled" }
+    { "id": "r28", "propertyId": "s8", "confirmationNo": "W9C4J2", "guestId": "g15", "roomId": "s8-103", "arrival": "2026-11-27", "departure": "2026-11-29", "adults": 2, "children": 0, "pets": [], "ageVerified": true, "rateType": "Regular", "status": "cancelled" },
+    { "id": "a-W9R1A1", "propertyId": "s8", "confirmationNo": "W9R1A1", "guestId": null, "booking": { "firstName": "James", "lastName": "Carter", "phone": "(540) 555-0101", "email": "jcarter@example.com" }, "arrival": "TODAY", "roomId": "s8-104", "roomTypeBooked": "King", "channel": "Phone", "rateType": "Negotiated company", "accountId": "a1", "revenue": 267, "adults": 1, "children": 0, "pets": [], "ageVerified": false, "status": "booked", "nights": 3 },
+    { "id": "a-W9R1A2", "propertyId": "s8", "confirmationNo": "W9R1A2", "guestId": null, "booking": { "firstName": "Sarah", "lastName": "Mitchell", "phone": "434-555-0106", "email": "smitchell@example.com" }, "arrival": "TODAY", "roomId": "s8-102", "roomTypeBooked": "Two Queens", "channel": "Brand website", "rateType": "Regular", "accountId": null, "revenue": 198, "adults": 2, "children": 0, "pets": [], "ageVerified": false, "status": "booked", "nights": 2 },
+    { "id": "a-W9R1A3", "propertyId": "s8", "confirmationNo": "W9R1A3", "guestId": null, "booking": { "firstName": "Marcus", "lastName": "Reyes", "phone": "(276) 555-0117", "email": "" }, "arrival": "TODAY", "roomId": "s8-201", "roomTypeBooked": "King", "channel": "OTA", "rateType": "Regular", "accountId": null, "revenue": 89, "adults": 1, "children": 0, "pets": [], "ageVerified": false, "status": "booked", "nights": 1 },
+    { "id": "a-W9R1A4", "propertyId": "s8", "confirmationNo": "W9R1A4", "guestId": null, "booking": { "firstName": "Chris", "lastName": "Walker", "phone": "(336) 555-0112", "email": "" }, "arrival": "TODAY", "roomId": "s8-203", "roomTypeBooked": "Two Queens", "channel": "OTA", "rateType": "Regular", "accountId": null, "revenue": 178, "adults": 1, "children": 0, "pets": [], "ageVerified": false, "status": "booked", "nights": 2 },
+    { "id": "a-74990101", "propertyId": "qi", "confirmationNo": "74990101", "guestId": null, "booking": { "firstName": "Darnell", "lastName": "Hayes", "phone": "336.555.0104", "email": "dhayes@example.com" }, "arrival": "TODAY", "roomId": "qi-201", "roomTypeBooked": "King", "channel": "Phone", "rateType": "Group", "accountId": "a2", "revenue": 436, "adults": 1, "children": 0, "pets": [], "ageVerified": false, "status": "booked", "nights": 4 },
+    { "id": "a-74990102", "propertyId": "qi", "confirmationNo": "74990102", "guestId": null, "booking": { "firstName": "Priya", "lastName": "Patel", "phone": "", "email": "ppatel@example.com" }, "arrival": "TODAY", "roomId": "qi-204", "roomTypeBooked": "King", "channel": "GDS", "rateType": "Negotiated company", "accountId": "a3", "revenue": 238, "adults": 1, "children": 0, "pets": [], "ageVerified": false, "status": "booked", "nights": 2 },
+    { "id": "a-74990103", "propertyId": "qi", "confirmationNo": "74990103", "guestId": null, "booking": { "firstName": "Hannah", "lastName": "Brooks", "phone": "(919) 555-0118", "email": "hbrooks@example.com" }, "arrival": "TODAY", "roomId": "qi-203", "roomTypeBooked": "Suite", "channel": "Brand website", "rateType": "Regular", "accountId": null, "revenue": 149, "adults": 2, "children": 0, "pets": [], "ageVerified": false, "status": "booked", "nights": 1 },
+    { "id": "a-74990104", "propertyId": "qi", "confirmationNo": "74990104", "guestId": null, "booking": { "firstName": "Kevin", "lastName": "Doyle", "phone": "(276) 555-0108", "email": "" }, "arrival": "TODAY", "roomId": "qi-104", "roomTypeBooked": "King", "channel": "Walk-in (booked in PMS)", "rateType": "Regular", "accountId": null, "revenue": 109, "adults": 1, "children": 0, "pets": [], "ageVerified": false, "status": "booked", "nights": 1 },
+    { "id": "r29", "propertyId": "qi", "confirmationNo": "74120777", "guestId": "g16", "roomId": "qi-104", "arrival": "2026-02-16", "departure": "2026-02-18", "adults": 1, "children": 0, "pets": [], "ageVerified": true, "rateType": "Regular", "status": "checked_out" }
   ],
   "flags": [
     { "id": "f1", "guestId": "g8", "propertyId": "qi", "type": "smoking", "facts": "Smoke odor and ash found in non-smoking room 204 at checkout. Deep-clean fee applied per posted policy.", "evidenceRef": "Folio QI-58213; incident report IR-0814", "occurredOn": "2026-08-14", "reviewBy": "2027-08-14", "createdBy": "R. Shah (manager)" },
@@ -81,5 +91,8 @@
     { "id": "f3", "guestId": "g12", "propertyId": "s8", "type": "do_not_rent", "facts": "Do-not-rent set under written criterion #2: unpaid balance over $250 for more than 14 days.", "evidenceRef": "Folio S8-44102; manager memo 2026-05-20", "occurredOn": "2026-05-20", "reviewBy": "2027-05-20", "createdBy": "R. Shah (manager)" },
     { "id": "f4", "guestId": "g6", "propertyId": "s8", "type": "pet_damage", "facts": "Scratched door frame, room 102. Repair charged and paid.", "evidenceRef": "Folio S8-31877; photo P-0706", "occurredOn": "2025-07-06", "reviewBy": "2026-07-06", "createdBy": "R. Shah (manager)" }
   ],
-  "consent": []
+  "consent": [],
+  "preferenceOptions": ["Ground floor", "High floor", "Quiet room", "Near exit", "Away from elevator", "Accessible room", "Extra towels", "Late checkout request"],
+  "dnrCriteria": ["#1 Documented property damage over $250 that was not paid", "#2 Unpaid balance over $250 for more than 14 days", "#3 Threats or violence toward staff or guests, with an incident report or police report", "#4 Two or more documented smoking violations within 12 months", "#5 Repeated policy violations after a written warning"],
+  "audit": []
 }

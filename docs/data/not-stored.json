@@ -1,8 +1,8 @@
 [
-  ["Driver's license number (plain or hashed)", "Virginia § 59.1-443.3 limits keeping scanned license data"],
-  ["Date of birth", "Only a yes/no \"age verified\" is kept"],
-  ["Scanned address", "Address is optional and typed by the guest"],
-  ["License image / barcode contents", "Stays with the scanner vendor"],
+  ["Driver's license number (plain or hashed)", "Shown at check-in from the scanner API, never saved. Va. Code § 59.1-443.3 limits keeping scanned ID data"],
+  ["Date of birth", "The scanner checks it; only a yes/no \"age verified\" is kept"],
+  ["Street address and ZIP from the ID", "Shown only; home city/state is the most the registry keeps"],
+  ["ID image, photo, barcode contents", "Displayed on the check-in screen, never written to the database, browser storage or logs"],
   ["Children's names, ages, birthdates", "Counts and optional age bands only"],
   ["Service animals", "ADA: a record implies a disability, so there is no field"],
   ["Payment card data", "Stays in the property system; keeps the registry out of PCI scope"],

@@ -1,5 +1,5 @@
 // Bump on every static asset change.
-const CACHE_NAME = 'hh-proposal-v1';
+const CACHE_NAME = 'hh-proposal-v4';
 const STATIC_ASSETS = [
   './', './index.html', './app.js', './logic.js', './styles.css', './manifest.json',
   './data/schema.json', './data/not-stored.json', './data/demo-guests.json', './data/demo-staff.json',

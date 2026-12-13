@@ -5,18 +5,18 @@
   <!-- No viewport-fit=cover (static-ai-pwa iOS bottom-gap fix). Zoom stays enabled for accessibility. -->
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
   <meta name="apple-mobile-web-app-title" content="HospitalityHub">
   <link rel="apple-touch-icon" href="./icons/icon-192.png">
   <meta name="application-name" content="HospitalityHub">
   <meta name="mobile-web-app-capable" content="yes">
-  <meta name="theme-color" content="#ffffff">
+  <meta name="theme-color" content="#5D717B">
   <meta name="description" content="HospitalityHub: a shared guest registry for the Super 8 and Quality Inn. Proposal, database design and demo.">
   <link rel="manifest" href="./manifest.json">
   <link rel="icon" type="image/svg+xml" href="./icons/icon.svg">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,600;6..72,700&family=Roboto:wght@400;500;700&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap">
   <link rel="stylesheet" href="./styles.css">
   <title>HospitalityHub · Guest Registry Proposal</title>
 </head>
@@ -44,6 +44,7 @@
   <symbol id="i-shield" viewBox="0 0 24 24"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></symbol>
   <symbol id="i-reset" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></symbol>
   <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></symbol>
+  <symbol id="i-id" viewBox="0 0 24 24"><path d="M16 10h2"/><path d="M16 14h2"/><path d="M6.17 15a3 3 0 0 1 5.66 0"/><circle cx="9" cy="11" r="2"/><rect x="2" y="5" width="20" height="14" rx="2"/></symbol>
   <symbol id="i-eye-off" viewBox="0 0 24 24"><path d="M10.73 5.08a10.74 10.74 0 0 1 11.2 6.57 1 1 0 0 1 0 .7 10.75 10.75 0 0 1-1.44 2.49"/><path d="M14.08 14.16a3 3 0 0 1-4.24-4.24"/><path d="M17.48 17.5a10.75 10.75 0 0 1-15.42-5.15 1 1 0 0 1 0-.7 10.75 10.75 0 0 1 4.45-5.14"/><path d="m2 2 20 20"/></symbol>
   <symbol id="i-plus" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="M12 5v14"/></symbol>
 </svg>
@@ -53,8 +54,8 @@
 <div id="app">
   <header class="app-header">
     <div class="brand">
-      <span class="logo" aria-hidden="true">H</span>
-      <div><strong>HospitalityHub</strong><small>Guest registry proposal · Super 8 &amp; Quality Inn</small></div>
+      <svg class="logo" viewBox="0 0 512 512" aria-hidden="true"><rect width="512" height="512" rx="112" fill="#17283F"/><path d="M184 392V236a72 72 0 0 1 144 0v156" fill="none" stroke="#FFFFFF" stroke-width="36" stroke-linecap="round" stroke-linejoin="round"/><rect x="128" y="380" width="256" height="28" rx="14" fill="#E9D9AE"/></svg>
+      <div><strong>HospitalityHub</strong><small>Every Guest. Every Stay. Connected.<span class="wide-only"> · Guest registry proposal</span></small></div>
     </div>
   </header>
 
@@ -80,13 +81,14 @@
         <div class="facts" role="list">
           <div class="fact" role="listitem"><div class="v tnum">2</div><div class="l">hotels, one shared guest history</div></div>
           <div class="fact" role="listitem"><div class="v tnum">&lt;30s</div><div class="l">extra time per check-in</div></div>
-          <div class="fact" role="listitem"><div class="v tnum">0</div><div class="l">fields read from the ID scan</div></div>
+          <div class="fact" role="listitem"><div class="v tnum">0</div><div class="l">ID images or license numbers stored</div></div>
           <div class="fact" role="listitem"><div class="v tnum">~$25</div><div class="l">per month to run</div></div>
         </div>
       </div>
 
       <div class="section">
         <div class="section-head"><span class="section-num">1.1</span><h2>Scope</h2></div>
+        <div>
         <div class="grid two">
           <div class="card is">
             <h3>What it is</h3>
@@ -100,11 +102,22 @@
             <h3>What it is not</h3>
             <ul class="list-x">
               <li><svg class="i" aria-hidden="true"><use href="#i-x"/></svg>A reservation system: bookings stay in choiceADVANTAGE and the Super 8 property system</li>
-              <li><svg class="i" aria-hidden="true"><use href="#i-x"/></svg>An ID scanner: the existing scanner subscription keeps doing ID checks</li>
+              <li><svg class="i" aria-hidden="true"><use href="#i-x"/></svg>An ID scanner: the existing scanner subscription keeps doing ID checks. Its API only prefills check-in</li>
               <li><svg class="i" aria-hidden="true"><use href="#i-x"/></svg>"KYC": that's a banking term; this is the <strong>guest registry</strong></li>
               <li><svg class="i" aria-hidden="true"><use href="#i-x"/></svg>A way to pull guests off brand booking channels</li>
             </ul>
           </div>
+        </div>
+        <div class="card" style="margin-top:16px">
+          <h3>Check-in flow at the desk</h3>
+          <ol>
+            <li><strong>Pick today's arrival.</strong> The reservation comes from the nightly property-system import and is read-only.</li>
+            <li><strong>Scan the ID.</strong> The existing scanner subscription checks it. Its API sends the result to the check-in screen: the ID image is shown, the age and expiry check comes back as yes / no, and the name is compared with the booking.</li>
+            <li><strong>Link the guest.</strong> Possible repeat guests are matched on the booking's phone, email and name. A new guest is prefilled with the name and home city / state from the ID, and the clerk confirms both with the guest.</li>
+            <li><strong>Party, pets and consent.</strong> Adults, children count, pets and fee, email opt-in (unticked). Then complete check-in.</li>
+          </ol>
+          <p class="muted small">Kept: name, home city / state, "age verified: yes". Shown on screen and never stored: the ID image, date of birth, license number, street address, ZIP and expiry.</p>
+        </div>
         </div>
       </div>
 
@@ -146,7 +159,7 @@
 
       <div class="section">
         <div class="section-head"><span class="section-num">1.3</span><h2>How the pieces connect</h2><p class="muted small">Brand systems stay the source of truth. A daily report export fills in stay dates so staff don't retype them.</p></div>
-        <div class="card diagram"><div class="mermaid-target" data-diagram="arch" role="img" aria-label="Architecture: tablets and manager laptops connect over HTTPS with MFA to the Next.js app on Vercel, which reads and writes Supabase under row-level security. Daily CSV reports from choiceADVANTAGE and the Super 8 property system are uploaded to the app. The ID scanner vendor sends nothing to the registry."><p class="placeholder">Loading diagram…</p></div></div>
+        <div class="card diagram"><div class="mermaid-target" data-diagram="arch" role="img" aria-label="Architecture: tablets and manager laptops connect over HTTPS with MFA to the Next.js app on Vercel, which reads and writes Supabase under row-level security. Daily CSV reports from choiceADVANTAGE and the Super 8 property system are uploaded to the app. The existing ID scanner sends its scan result to the check-in screen through its API; the ID image, date of birth and license number are shown but never stored."><p class="placeholder">Loading diagram…</p></div></div>
       </div>
 
       <div class="section">
@@ -155,7 +168,7 @@
           <div class="card">
             <h3>Legal guardrails</h3>
             <ul class="list-check">
-              <li><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>Nothing from the license scan is stored (Va. Code § 59.1-443.3), not even a hashed license number</li>
+              <li><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>The ID image, date of birth and license number are shown at check-in and never stored, not even hashed. Only the name, home city / state (after the guest confirms) and an "age verified" yes / no are kept. Va. Code § 59.1-443.3 limits use of scanned ID data, so counsel signs this off in Phase 0</li>
               <li><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>No field for service animals (ADA)</li>
               <li><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>Children recorded as a count, never names or ages</li>
               <li><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>No payment card data, so the registry stays out of PCI scope</li>
@@ -172,6 +185,7 @@
               <li><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>Tablets sign out after 10 idle minutes, plus an "End shift" button</li>
               <li><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>Imports keep only approved columns; uploaded files are never stored</li>
               <li><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>The audit log stores record ids, never names or phone numbers</li>
+              <li><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>ID scan results live only in the open check-in screen, cleared when the clerk moves on</li>
             </ul>
           </div>
         </div>
@@ -183,7 +197,7 @@
           <table>
             <thead><tr><th scope="col">Phase</th><th scope="col">Weeks</th><th scope="col">Deliverable</th><th scope="col">Exit criteria</th></tr></thead>
             <tbody>
-              <tr><td><strong>0 · Gatekeeping</strong></td><td>1–2</td><td>Franchise-agreement data clauses, scanner vendor terms, lawyer consult, confirm daily report exports</td><td>Written go / no-go</td></tr>
+              <tr><td><strong>0 · Gatekeeping</strong></td><td>1–2</td><td>Franchise-agreement data clauses, scanner vendor API access and terms, lawyer sign-off on prefilling from the ID scan, confirm daily report exports</td><td>Written go / no-go</td></tr>
               <tr><td><strong>1 · MVP registry</strong></td><td>3–8</td><td>Guests, stays, kids and pets, flags, consent, audit log, tablet check-in, privacy notice at both desks</td><td>80%+ of check-ins captured for 4 weeks</td></tr>
               <tr><td><strong>2 · Automation</strong></td><td>9–12</td><td>Daily CSV import for both brands, company accounts, duplicate-merge screen</td><td>Staff no longer type stay dates</td></tr>
               <tr><td><strong>3 · Retention</strong></td><td>13+</td><td>Repeat-guest reports, negotiated-account outreach, consented email, housekeeping forecast</td><td>First repeat accounts converted</td></tr>
@@ -211,7 +225,7 @@
             <ol>
               <li>Which state is each hotel in?</li>
               <li>Can both property systems export a daily arrivals / in-house / departures report?</li>
-              <li>Which scanner vendor is in use, and does it already offer multi-property history?</li>
+              <li>Which scanner vendor is in use? Does it have an API the check-in screen can call, and do its terms allow prefilling name and city / state?</li>
               <li>Are the two hotels separate legal entities? (affects overtime across both)</li>
               <li>Are work crews the main repeat business?</li>
             </ol>
@@ -224,7 +238,7 @@
     <section id="panel-database" class="page" role="tabpanel" aria-labelledby="tab-database" hidden>
       <div class="cover" style="padding-bottom:32px">
         <p class="eyebrow">Database design</p>
-        <h1>Twelve tables, nothing borrowed from the ID scan</h1>
+        <h1>Twelve tables. The ID image never lands in one.</h1>
         <p class="lead">The registry keeps a <strong>read-only copy</strong> of rooms and reservations and never creates, changes or cancels a booking. It owns only what the brand systems don't have: one guest across both hotels, the travel party, pets, flags and consent.</p>
         <div class="legend"><span class="badge registry">Registry-owned</span><span class="badge copy">Property-system copy · read-only</span></div>
       </div>
@@ -261,7 +275,7 @@
         <button id="reset-demo" class="btn ghost small"><svg class="i sm" aria-hidden="true"><use href="#i-reset"/></svg>Reset demo</button>
       </div>
       <div class="subtabs" role="tablist" aria-label="Demos">
-        <button role="tab" id="sub-guests" aria-controls="demo-guests" data-sub="guests"><svg class="i" aria-hidden="true"><use href="#i-user"/></svg>3a · Guests</button>
+        <button role="tab" id="sub-guests" aria-controls="demo-guests" data-sub="guests"><svg class="i" aria-hidden="true"><use href="#i-user"/></svg>3a · Guest Registry</button>
         <button role="tab" id="sub-staff" aria-controls="demo-staff" data-sub="staff"><svg class="i" aria-hidden="true"><use href="#i-calendar"/></svg>3b · Staff Scheduler</button>
       </div>
       <div id="demo-guests" role="tabpanel" aria-labelledby="sub-guests"></div>

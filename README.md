@@ -6,9 +6,11 @@ Static proposal site (HTML / CSS / JS / JSON, installable PWA) for a shared gues
 |---|---|
 | 01 Solution Approach | Scope, tech stack (Next.js · Supabase · Vercel), architecture, compliance, roadmap, cost |
 | 02 Database Design | ERD (generated from `docs/data/schema.json`), table cards, not-stored list, access matrix |
-| 03 Demo | 3a Guests: tablet check-in flow · 3b Staff Scheduler: shifts across both hotels + housekeeping forecast |
+| 03 Demo | 3a Guest Registry: today's imported arrivals → ID scan via the scanner API (image shown, never stored; prefills name + city/state) → match/link guest → party, pets, consent; guest profiles, flags, manager tools (reviews, merge, accounts, audit log), repeat-guest report · 3b Staff Scheduler: shifts across both hotels + housekeeping forecast |
 
 Demo data is fictional and lives only in the browser (`localStorage`, "Reset demo" restores it).
+
+Brand and design system (Steel Blue · Midnight Navy · Mist · Pale Gold, DM Sans + Inter): see [branding-guide.md](branding-guide.md). Tokens live at the top of `docs/styles.css`.
 
 ## Run locally
 ```
