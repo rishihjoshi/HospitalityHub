@@ -61,3 +61,73 @@ test('housekeeping forecast', () => {
   assert.deepEqual(forecastHousekeepers({ checkouts: 10, stayovers: 20, petRooms: 2 }), { minutes: 620, needed: 2 });
   assert.equal(forecastHousekeepers({ checkouts: 15, stayovers: 0, petRooms: 0 }).needed, 1); // 450 min exactly
 });
+
+import { matchBooking, flagStatus, retentionDate, mergeGuests, duplicateCandidates, addMonths } from '../docs/logic.js';
+
+test('search by full email', () => {
+  const guests = [{ id: 1, lastName: 'A', phone: '', email: 'x@example.com' }];
+  assert.equal(findMatches(guests, 'X@example.com').length, 1);
+});
+
+test('booking match ranks phone, then email, then name; no match on nothing', () => {
+  const guests = [
+    { id: 'n', firstName: 'James', lastName: 'Carter', phone: '8045550000', email: '' },
+    { id: 'e', firstName: 'Jim', lastName: 'Other', phone: '1115550000', email: 'jc@example.com' },
+    { id: 'p', firstName: 'Zed', lastName: 'Zulu', phone: '5405550101', email: '' },
+    { id: 'x', firstName: 'Nobody', lastName: 'Here', phone: '2225550000', email: '' },
+  ];
+  const m = matchBooking(guests, { firstName: 'James', lastName: 'Carter', phone: '(540) 555-0101', email: 'jc@example.com' });
+  assert.deepEqual(m.map(r => r.guest.id), ['p', 'e', 'n']);
+  assert.equal(m[1].reason, 'email');
+});
+
+test('flag lifecycle: active, expiring within 60 days, expired', () => {
+  assert.equal(flagStatus({ reviewBy: '2027-06-01' }, '2026-12-12'), 'active');
+  assert.equal(flagStatus({ reviewBy: '2027-01-15' }, '2026-12-12'), 'expiring');
+  assert.equal(flagStatus({ reviewBy: '2026-12-12' }, '2026-12-12'), 'expired');
+  assert.equal(addMonths('2026-12-12', 12), '2027-12-12');
+});
+
+test('retention: 3 years after last non-cancelled departure', () => {
+  const stays = [{ departure: '2025-01-05', status: 'checked_out' }, { departure: '2026-03-06', status: 'checked_out' }, { departure: '2026-11-29', status: 'cancelled' }];
+  assert.equal(retentionDate(stays), '2029-03-06');
+  assert.equal(retentionDate([]), null);
+});
+
+test('merge moves history to the kept guest and removes the duplicate', () => {
+  const data = {
+    guests: [
+      { id: 'k', firstName: 'James', lastName: 'Carter', phone: '5405550101', email: '', preferences: ['Quiet room'], pets: [] },
+      { id: 'd', firstName: 'Jim', lastName: 'Carter', phone: '5405550116', email: 'j@example.com', preferences: ['Ground floor'], pets: [{ name: 'Rex' }], loyaltyMember: true },
+    ],
+    stays: [{ guestId: 'd' }], flags: [{ guestId: 'd' }], consent: [{ guestId: 'd' }],
+  };
+  assert.equal(duplicateCandidates(data.guests).length, 0); // different phone and email
+  data.guests[0].email = 'j@example.com';
+  assert.equal(duplicateCandidates(data.guests).length, 1);
+  const keep = mergeGuests(data, 'k', 'd');
+  assert.equal(data.guests.length, 1);
+  assert.ok([data.stays, data.flags, data.consent].every(l => l[0].guestId === 'k'));
+  assert.deepEqual(keep.preferences, ['Quiet room', 'Ground floor']);
+  assert.equal(keep.pets.length, 1);
+  assert.equal(keep.loyaltyMember, true);
+  assert.throws(() => mergeGuests(data, 'k', 'k'));
+});
+
+import { scanPrefill, scanCheck } from '../docs/logic.js';
+
+test('ID scan: only name and city/state can be saved', () => {
+  const scan = { firstName: 'Christopher', lastName: 'Walker', street: '1 Main St', city: 'Danville', state: 'VA', zip: '24540', dob: '1990-05-01', licenseNo: 'T123', expires: '2030-01-01', photo: 'x' };
+  const out = scanPrefill(scan);
+  assert.deepEqual(out, { firstName: 'Christopher', lastName: 'Walker', address: 'Danville, VA' });
+  assert.doesNotMatch(JSON.stringify(out), /1990|T123|24540|Main St/);
+});
+
+test('ID scan: age, expiry and name-vs-booking checks', () => {
+  const b = { firstName: 'Chris', lastName: 'Walker' };
+  const base = { firstName: 'Christopher', lastName: 'Walker', dob: '2005-12-14', expires: '2030-01-01' };
+  assert.deepEqual(scanCheck(base, b, '2026-12-13'), { ageOK: false, expired: false, nameMatch: true }); // 20, birthday tomorrow
+  assert.equal(scanCheck({ ...base, dob: '2005-12-13' }, b, '2026-12-13').ageOK, true);                  // 21 today
+  assert.equal(scanCheck({ ...base, dob: '1980-01-01', expires: '2026-12-12' }, b, '2026-12-13').ageOK, false);
+  assert.equal(scanCheck({ ...base, lastName: 'Doyle-Ramos' }, b, '2026-12-13').nameMatch, false);
+});

@@ -27,10 +27,18 @@ test('demo guests: referential integrity', () => {
   const ids = key => new Set(G[key].map(x => x.id));
   const guests = ids('guests'), rooms = ids('rooms'), props = ids('properties'), accts = ids('accounts');
   for (const s of G.stays) {
-    assert.ok(guests.has(s.guestId), s.id);
     assert.ok(props.has(s.propertyId), s.id);
     assert.equal(G.rooms.find(r => r.id === s.roomId)?.propertyId, s.propertyId, `${s.id} room at wrong hotel`);
-    assert.ok(s.departure > s.arrival, `${s.id} dates`);
+    if (s.arrival === 'TODAY') {
+      // Imported arrival: no guest linked until check-in, dates resolved at load time.
+      assert.equal(s.status, 'booked', s.id);
+      assert.equal(s.guestId, null, s.id);
+      assert.ok(s.nights >= 1 && s.booking?.lastName, s.id);
+      assert.ok(normalizePhone(s.booking.phone) || s.booking.email, `${s.id} needs a match key`);
+    } else {
+      assert.ok(guests.has(s.guestId), s.id);
+      assert.ok(s.departure > s.arrival, `${s.id} dates`);
+    }
   }
   for (const f of G.flags) assert.ok(guests.has(f.guestId) && props.has(f.propertyId), f.id);
   for (const g of G.guests) {
@@ -47,6 +55,16 @@ test('demo guests: confirmation numbers unique per hotel; fictional contact data
     assert.match(normalizePhone(g.phone), /^\d{3}55501\d{2}$/, `${g.id} must use a 555-01xx number`);
     if (g.email) assert.match(g.email, /@example\.com$/);
   }
+});
+
+test('demo guests: arrivals exercise every match path and a duplicate exists to merge', async () => {
+  const { matchBooking, duplicateCandidates } = await import('../docs/logic.js');
+  const reasons = G.stays.filter(s => s.arrival === 'TODAY').map(s => matchBooking(G.guests, s.booking)[0]?.reason ?? 'none');
+  assert.ok(reasons.some(r => r.startsWith('phone')), 'phone match');
+  assert.ok(reasons.some(r => r.startsWith('email')), 'email-only match');
+  assert.ok(reasons.includes('none'), 'brand-new guest');
+  assert.ok(duplicateCandidates(G.guests).length >= 1, 'duplicate for merge screen');
+  assert.ok(G.dnrCriteria.length >= 3 && G.preferenceOptions.length >= 5);
 });
 
 test('demo guests: the repeat-guest report shows crews and an individual', () => {

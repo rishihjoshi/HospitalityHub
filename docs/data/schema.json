@@ -27,15 +27,15 @@
         ["uuid", "room_id", "FK"], ["text", "rate_type"], ["uuid", "account_id", "FK"], ["numeric", "room_revenue"],
         ["text", "status"], ["timestamptz", "last_synced_at"], ["uuid", "primary_guest_id", "FK"],
         ["int", "adults", "", "registry-owned"], ["int", "children", "", "registry-owned, count only"],
-        ["int", "kids_under2"], ["int", "kids_2_12"], ["int", "kids_13_17"], ["bool", "age_verified", "", "yes/no only, no DOB"]
+        ["int", "kids_under2"], ["int", "kids_2_12"], ["int", "kids_13_17"], ["bool", "age_verified", "", "yes/no only, no DOB"], ["text", "id_check", "", "scanner | manual, result only"]
       ]
     },
     {
       "name": "guest", "owner": "registry",
-      "desc": "One person, shared across both hotels. Never populated from the ID scan.",
+      "desc": "One person, shared across both hotels. Name and home city/state may be prefilled from the ID scan once the guest confirms; nothing else from the scan is kept.",
       "columns": [
         ["uuid", "id", "PK"], ["text", "first_name"], ["text", "last_name"], ["text", "phone_e164", "", "main match key"],
-        ["text", "email_lower", "", "second match key"], ["text", "address", "", "typed by guest, optional"],
+        ["text", "email_lower", "", "second match key"], ["text", "address", "", "city/state only; typed or from ID scan, guest confirms"],
         ["uuid", "account_id", "FK"], ["text_array", "preferences", "", "fixed list, not free text"],
         ["bool", "loyalty_member", "", "yes/no, number stays in brand system"]
       ]
