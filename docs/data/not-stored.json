@@ -7,5 +7,7 @@
   ["Service animals", "ADA: a record implies a disability, so there is no field"],
   ["Payment card data", "Stays in the property system; keeps the registry out of PCI scope"],
   ["Loyalty numbers", "Yes/no only; the number stays in Choice Privileges / Wyndham Rewards"],
-  ["Payroll, wage, HR data", "Stays in the purchased scheduling / payroll tool"]
+  ["Payroll, wage, HR data", "Stays in the purchased scheduling / payroll tool"],
+  ["Staff I-9 forms, ID copies, SSNs, birth dates", "Certifications keep only the name, holder's display name, expiry and certificate; HR records stay with payroll"],
+  ["Costs, documents or document links in reminder emails", "Emails say what needs action; details open only after sign-in"]
 ]

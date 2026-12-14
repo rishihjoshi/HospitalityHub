@@ -1,8 +1,8 @@
 // Bump on every static asset change.
-const CACHE_NAME = 'hh-proposal-v6';
+const CACHE_NAME = 'hh-proposal-v7';
 const STATIC_ASSETS = [
   './', './index.html', './app.js', './logic.js', './styles.css', './manifest.json',
-  './data/schema.json', './data/not-stored.json', './data/demo-guests.json', './data/demo-staff.json',
+  './data/schema.json', './data/not-stored.json', './data/demo-guests.json', './data/demo-staff.json', './data/demo-contracts.json',
   './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png', './icons/apple-touch-icon.png', './icons/favicon-64.png',
   // Hero images are cached on first view (cache-first below), not precached: only one variant is ever needed.
 ];

@@ -62,10 +62,13 @@ export function flagStatus(flag, todayISO) {
   return days <= 60 ? 'expiring' : 'active';
 }
 
+/** Month arithmetic that clamps to month-end: Jan 31 + 1 → Feb 28, Feb 29 + 12 → Feb 28. */
 export function addMonths(iso, n) {
-  const d = new Date(iso + 'T00:00:00Z');
-  d.setUTCMonth(d.getUTCMonth() + n);
-  return d.toISOString().slice(0, 10);
+  const [y, m, d] = iso.split('-').map(Number);
+  const first = new Date(Date.UTC(y, m - 1 + n, 1));
+  const last = new Date(Date.UTC(first.getUTCFullYear(), first.getUTCMonth() + 1, 0)).getUTCDate();
+  first.setUTCDate(Math.min(d, last));
+  return first.toISOString().slice(0, 10);
 }
 
 /** Guest record deletion date: 3 years after the last departure (lawyer to confirm period). */
@@ -191,4 +194,81 @@ export function scanCheck(scan, booking, today, minAge = 21) {
   const nameMatch = scan.lastName.toLowerCase() === booking.lastName.toLowerCase()
     && scan.firstName[0]?.toLowerCase() === booking.firstName[0]?.toLowerCase();
   return { ageOK: age >= minAge && !expired, expired, nameMatch };
+}
+
+/* ── Contracts, licenses & inspections ── */
+
+const shiftDays = (iso, n) => new Date(Date.parse(iso + 'T00:00:00Z') + n * 86400000).toISOString().slice(0, 10);
+
+/** Weekends and holidays move a deadline EARLIER, never later. */
+export function prevBusinessDay(iso, holidays = []) {
+  let d = iso;
+  for (;;) {
+    const wd = new Date(d + 'T00:00:00Z').getUTCDay();
+    if (wd !== 0 && wd !== 6 && !holidays.includes(d)) return d;
+    d = shiftDays(d, -1);
+  }
+}
+
+/** The date to start acting. Auto-renewing contracts: end − notice days − mailing buffer. Others: due − lead days. */
+export function actionBy(item, holidays = []) {
+  const back = item.autoRenew ? (item.noticeDays ?? 0) + (item.noticeBuffer ?? 7) : (item.leadDays ?? 30);
+  return prevBusinessDay(shiftDays(item.due, -back), holidays);
+}
+
+/** 'overdue' | 'this_month' | 'next_month' | 'later', based on the action-by date. */
+export function dueBucket(iso, today) {
+  if (iso < today) return 'overdue';
+  if (iso.slice(0, 7) === today.slice(0, 7)) return 'this_month';
+  if (iso.slice(0, 7) === addMonths(today.slice(0, 7) + '-01', 1).slice(0, 7)) return 'next_month';
+  return 'later';
+}
+
+const PROOF_TYPES = /\.(pdf|jpe?g|png)$/i;
+export const MAX_PROOF_BYTES = 20 * 1024 * 1024;
+
+/** "Mark done" needs proof and the new expiry date from that proof. Returns an error message, or null. */
+export function validateDone({ proofName, proofSize = 0, newDue, today }) {
+  if (!proofName) return 'Upload the proof (inspection report, permit, certificate or signed renewal).';
+  if (!PROOF_TYPES.test(proofName)) return 'Proof must be a PDF, JPG or PNG.';
+  if (proofSize > MAX_PROOF_BYTES) return 'Proof must be 20 MB or smaller.';
+  if (!newDue) return 'Enter the new expiry or next-due date shown on the proof.';
+  if (newDue <= today) return 'The new expiry date must be in the future.';
+  return null;
+}
+
+/** Vendor certificate of insurance: 'missing' | 'expired' | 'expiring' (≤ 30 days) | 'ok'. */
+export function coiStatus(expires, today) {
+  if (!expires) return 'missing';
+  if (expires < today) return 'expired';
+  return expires <= shiftDays(today, 30) ? 'expiring' : 'ok';
+}
+
+/** A hotel's share of an item's annual cost (shared contracts split evenly unless a split is given). */
+export function costShare(item, propertyId) {
+  if (!item.propertyIds.includes(propertyId)) return 0;
+  const share = item.costSplit?.[propertyId] ?? 1 / item.propertyIds.length;
+  return Math.round((item.annualCost ?? 0) * share * 100) / 100;
+}
+
+/** Weekly email for one recipient. Titles, hotels and dates only: never costs, documents or document links. */
+export function digestFor(items, recipient, today, holidays = []) {
+  const mine = items.filter(i => i.applies !== false && i.tier !== 'routine' &&
+    (recipient.role === 'owner' || i.propertyIds.includes(recipient.propertyId)));
+  const line = i => ({ id: i.id, title: i.title, propertyIds: i.propertyIds, actionBy: actionBy(i, holidays), due: i.due });
+  const soonLimit = shiftDays(today, 30), noticeLimit = shiftDays(today, 60);
+  const overdue = mine.filter(i => actionBy(i, holidays) < today).map(line);
+  const soon = mine.filter(i => { const a = actionBy(i, holidays); return a >= today && a <= soonLimit && !i.autoRenew; }).map(line);
+  const notice = mine.filter(i => { const a = actionBy(i, holidays); return i.autoRenew && a >= today && a <= noticeLimit; }).map(line);
+  return { overdue, soon, notice, total: overdue.length + soon.length + notice.length };
+}
+
+/** The digest heartbeat is healthy if one was sent within maxDays. */
+export const digestHealthy = (lastSent, today, maxDays = 8) => !!lastSent && shiftDays(lastSent, maxDays) >= today;
+
+/** When a login is deactivated, their items move to the owner. Returns how many moved. */
+export function reassignOwner(items, from, to) {
+  let n = 0;
+  for (const i of items) if (i.owner === from) { i.owner = to; i.reassignedFrom = from; n++; }
+  return n;
 }

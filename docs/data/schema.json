@@ -6,7 +6,7 @@
       "columns": [
         ["uuid", "id", "PK"], ["text", "name"], ["text", "brand", "", "wyndham | choice"], ["text", "state"],
         ["numeric", "pet_fee"], ["text", "pet_fee_basis", "", "night | stay"], ["int", "max_pets"],
-        ["int", "pet_weight_limit_lb"], ["int", "min_checkin_age"]
+        ["int", "pet_weight_limit_lb"], ["int", "min_checkin_age"], ["text", "legal_entity", "", "LLC that signs this hotel's contracts"]
       ]
     },
     {
@@ -90,6 +90,70 @@
       "name": "audit_log", "owner": "registry",
       "desc": "Who viewed or changed what. Insert-only; stores ids and column names, never values.",
       "columns": [["bigint", "id", "PK"], ["timestamptz", "at"], ["uuid", "staff_id", "FK"], ["text", "action"], ["text", "table_name"], ["uuid", "row_id"]]
+    },
+    {
+      "name": "vendor", "owner": "ops",
+      "desc": "Companies the hotels contract with, and their certificate of insurance (COI) expiry.",
+      "columns": [
+        ["uuid", "id", "PK"], ["text", "name"], ["text", "trade"], ["text", "phone"], ["text", "email"],
+        ["bool", "coi_required"], ["date", "coi_expires_on", "", "flag if expired with an active contract"], ["uuid", "coi_document_id", "FK"]
+      ]
+    },
+    {
+      "name": "obligation", "owner": "ops",
+      "desc": "One permit, inspection, contract, insurance policy, franchise duty or staff certification. Soft-deleted only.",
+      "columns": [
+        ["uuid", "id", "PK"], ["text", "category", "", "permit | inspection | contract | insurance | franchise | certification"],
+        ["text", "title"], ["text", "reference_no"], ["uuid", "vendor_id", "FK"], ["uuid", "template_id", "FK"],
+        ["date", "due_on", "", "expiry / inspection due / contract end"], ["int", "lead_days"],
+        ["bool", "auto_renews"], ["int", "notice_days"], ["int", "notice_buffer_days", "", "mailing time, default 7"],
+        ["text", "notice_method", "", "e.g. certified mail + address"], ["int", "recurrence_months"],
+        ["numeric", "annual_cost"], ["text", "cost_visibility", "", "managers | owner"], ["text", "tier", "", "compliance | routine"],
+        ["bool", "applies", "", "explicit yes / no / to confirm"], ["text", "verify_source"], ["timestamptz", "verified_at"],
+        ["uuid", "owner_staff_id", "FK"], ["text", "holder_name", "", "certifications: display name only"],
+        ["text", "status"], ["timestamptz", "deleted_at", "", "30-day restore"]
+      ]
+    },
+    {
+      "name": "obligation_property", "owner": "ops",
+      "desc": "Which hotel(s) an obligation covers. Shared contracts carry a cost share per hotel.",
+      "columns": [["uuid", "obligation_id", "PK, FK"], ["uuid", "property_id", "PK, FK"], ["numeric", "cost_share", "", "defaults to an even split"]]
+    },
+    {
+      "name": "obligation_cycle", "owner": "ops",
+      "desc": "History: each renewal, inspection or notice. Done needs a proof document and the new expiry date.",
+      "columns": [
+        ["uuid", "id", "PK"], ["uuid", "obligation_id", "FK"], ["date", "period_due_on"], ["date", "completed_on"],
+        ["text", "result", "", "passed | conditional | failed | renewed | cancelled"], ["date", "new_due_on", "", "from the proof"],
+        ["uuid", "proof_document_id", "FK", "required"], ["text", "notice_tracking_no"], ["uuid", "completed_by", "FK"]
+      ]
+    },
+    {
+      "name": "obligation_task", "owner": "ops",
+      "desc": "The \"what's needed\" checklist for the current cycle.",
+      "columns": [["uuid", "id", "PK"], ["uuid", "obligation_id", "FK"], ["text", "label"], ["timestamptz", "done_at"], ["uuid", "done_by", "FK"]]
+    },
+    {
+      "name": "document", "owner": "ops",
+      "desc": "Private storage. Opened only through 5-minute signed links; every open is audited. PDF / JPG / PNG, 20 MB max.",
+      "columns": [
+        ["uuid", "id", "PK"], ["uuid", "obligation_id", "FK"], ["uuid", "vendor_id", "FK"], ["text", "legal_entity"],
+        ["text", "storage_path"], ["text", "mime_type"], ["int", "size_bytes"], ["uuid", "uploaded_by", "FK"],
+        ["timestamptz", "uploaded_at"], ["timestamptz", "deleted_at"]
+      ]
+    },
+    {
+      "name": "template", "owner": "ops",
+      "desc": "Starter list per state, with who to verify each item with. Pool, elevator and breakfast items apply to both hotels.",
+      "columns": [
+        ["uuid", "id", "PK"], ["text", "category"], ["text", "title"], ["text", "state"], ["text", "applies_if", "", "always | pool | elevator | breakfast | alcohol"],
+        ["int", "default_recurrence_months"], ["int", "default_lead_days"], ["text", "verify_with"], ["text_array", "checklist"]
+      ]
+    },
+    {
+      "name": "digest_run", "owner": "ops",
+      "desc": "Heartbeat for reminder emails. No row for 8 days turns the dashboard banner red.",
+      "columns": [["uuid", "id", "PK"], ["timestamptz", "sent_at"], ["int", "recipients"], ["int", "items"], ["text", "status", "", "sent | failed"]]
     }
   ],
   "relationships": [
@@ -106,7 +170,17 @@
     ["consent_wording", "||--o{", "consent", "worded by"],
     ["staff", "||--o{", "flag", "writes"],
     ["staff", "||--o{", "consent", "records"],
-    ["staff", "||--o{", "audit_log", "acts"]
+    ["staff", "||--o{", "audit_log", "acts"],
+    ["property", "||--o{", "obligation_property", "covered by"],
+    ["obligation", "||--|{", "obligation_property", "covers"],
+    ["vendor", "|o--o{", "obligation", "provides"],
+    ["template", "|o--o{", "obligation", "starts"],
+    ["staff", "||--o{", "obligation", "owns"],
+    ["obligation", "||--o{", "obligation_cycle", "history"],
+    ["obligation", "||--o{", "obligation_task", "checklist"],
+    ["obligation", "|o--o{", "document", "files"],
+    ["vendor", "|o--o{", "document", "COI"],
+    ["document", "||--o{", "obligation_cycle", "proves"]
   ],
   "access": {
     "roles": ["Front desk", "Manager", "Owner"],
@@ -117,7 +191,13 @@
       ["consent", "insert", "read / insert", "read / insert"],
       ["account", "read", "read / write", "read / write"],
       ["staff", "none", "read", "read / write"],
-      ["audit_log", "none", "read", "read"]
+      ["audit_log", "none", "read", "read"],
+      ["obligation", "none", "own hotel; owner-only costs hidden", "read / write"],
+      ["obligation_cycle", "none", "own hotel: read / insert", "read / insert"],
+      ["document", "none", "own hotel, 5-min links; not owner-only items", "read / upload"],
+      ["vendor", "none", "read / write", "read / write"],
+      ["template", "none", "read", "read / write"],
+      ["digest_run", "none", "read", "read"]
     ]
   }
 }

@@ -131,3 +131,77 @@ test('ID scan: age, expiry and name-vs-booking checks', () => {
   assert.equal(scanCheck({ ...base, dob: '1980-01-01', expires: '2026-12-12' }, b, '2026-12-13').ageOK, false);
   assert.equal(scanCheck({ ...base, lastName: 'Doyle-Ramos' }, b, '2026-12-13').nameMatch, false);
 });
+
+import { prevBusinessDay, actionBy, dueBucket, validateDone, coiStatus, costShare, digestFor, digestHealthy, reassignOwner } from '../docs/logic.js';
+
+test('addMonths clamps month-end and leap day', () => {
+  assert.equal(addMonths('2027-01-31', 1), '2027-02-28');
+  assert.equal(addMonths('2028-02-29', 12), '2029-02-28');
+  assert.equal(addMonths('2026-12-31', 2), '2027-02-28');
+  assert.equal(addMonths('2026-12-14', -1), '2026-11-14');
+});
+
+test('action-by: notice period + mailing buffer, moved earlier off weekends and holidays', () => {
+  // Contract ends 2027-01-30; 60 days notice + 7 days mailing buffer = Tue 2026-11-24 (a weekday, so unchanged)
+  assert.equal(actionBy({ due: '2027-01-30', autoRenew: true, noticeDays: 60, noticeBuffer: 7 }), '2026-11-24');
+  // Lands on Saturday 2026-12-26 → Friday 12-25 is a holiday → Thursday 12-24
+  assert.equal(actionBy({ due: '2027-01-25', leadDays: 30 }, ['2026-12-25']), '2026-12-24');
+  assert.equal(prevBusinessDay('2026-12-13'), '2026-12-11'); // Sunday → Friday
+  assert.equal(prevBusinessDay('2026-12-14'), '2026-12-14'); // Monday stays
+});
+
+test('buckets: overdue, this month, next month, later', () => {
+  const t = '2026-12-14';
+  assert.equal(dueBucket('2026-12-13', t), 'overdue');
+  assert.equal(dueBucket('2026-12-31', t), 'this_month');
+  assert.equal(dueBucket('2027-01-31', t), 'next_month');
+  assert.equal(dueBucket('2027-02-01', t), 'later');
+});
+
+test('mark done needs proof of an allowed type and a future expiry', () => {
+  const t = '2026-12-14';
+  assert.match(validateDone({ newDue: '2027-12-01', today: t }), /Upload the proof/);
+  assert.match(validateDone({ proofName: 'report.exe', newDue: '2027-12-01', today: t }), /PDF, JPG or PNG/);
+  assert.match(validateDone({ proofName: 'r.pdf', proofSize: 21 * 1024 * 1024, newDue: '2027-12-01', today: t }), /20 MB/);
+  assert.match(validateDone({ proofName: 'r.pdf', today: t }), /new expiry/);
+  assert.match(validateDone({ proofName: 'r.pdf', newDue: t, today: t }), /future/);
+  assert.equal(validateDone({ proofName: 'Inspection 2026.PDF', newDue: '2027-12-01', today: t }), null);
+});
+
+test('vendor COI status and shared-contract cost split', () => {
+  const t = '2026-12-14';
+  assert.equal(coiStatus(null, t), 'missing');
+  assert.equal(coiStatus('2026-12-01', t), 'expired');
+  assert.equal(coiStatus('2027-01-10', t), 'expiring');
+  assert.equal(coiStatus('2027-06-01', t), 'ok');
+  const shared = { propertyIds: ['s8', 'qi'], annualCost: 1000 };
+  assert.equal(costShare(shared, 's8'), 500);
+  assert.equal(costShare({ ...shared, costSplit: { s8: 0.6, qi: 0.4 } }, 'qi'), 400);
+  assert.equal(costShare({ propertyIds: ['qi'], annualCost: 300 }, 's8'), 0);
+});
+
+test('digest: owner sees both hotels, manager only theirs, routine checks and costs never included', () => {
+  const t = '2026-12-14';
+  const items = [
+    { id: 'a', title: 'Pool permit', propertyIds: ['s8'], due: '2026-12-20', leadDays: 30, annualCost: 150 },
+    { id: 'b', title: 'Elevator AMC', propertyIds: ['qi'], due: '2027-02-10', autoRenew: true, noticeDays: 30, annualCost: 2400 },
+    { id: 'c', title: 'Extinguisher visual', propertyIds: ['s8'], due: '2026-12-15', tier: 'routine' },
+    { id: 'd', title: 'Sign permit', propertyIds: ['s8'], due: '2027-12-01', applies: false },
+  ];
+  const owner = digestFor(items, { role: 'owner' }, t);
+  assert.deepEqual(owner.overdue.map(x => x.id), ['a']);
+  assert.deepEqual(owner.notice.map(x => x.id), ['b']);
+  assert.equal(owner.total, 2);
+  const mgr = digestFor(items, { role: 'manager', propertyId: 'qi' }, t);
+  assert.equal(mgr.total, 1);
+  assert.doesNotMatch(JSON.stringify(owner), /annualCost|2400|150/);
+});
+
+test('digest heartbeat and hand-off when a login is deactivated', () => {
+  assert.equal(digestHealthy('2026-12-07', '2026-12-14'), true);
+  assert.equal(digestHealthy('2026-12-05', '2026-12-14'), false);
+  assert.equal(digestHealthy(null, '2026-12-14'), false);
+  const items = [{ owner: 'Grace Holt' }, { owner: 'Owner' }, { owner: 'Grace Holt' }];
+  assert.equal(reassignOwner(items, 'Grace Holt', 'Owner'), 2);
+  assert.ok(items.every(i => i.owner === 'Owner') && items[0].reassignedFrom === 'Grace Holt');
+});

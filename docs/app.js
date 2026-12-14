@@ -2,11 +2,13 @@ import {
   normalizePhone, maskPhone, nights, findMatches, repeatGuests, stayWarnings, weeklyHours,
   forecastHousekeepers, shiftHours, matchBooking, flagStatus, addMonths, retentionDate,
   mergeGuests, duplicateCandidates, scanPrefill, scanCheck,
+  actionBy, dueBucket, validateDone, coiStatus, costShare, digestFor, digestHealthy, reassignOwner,
 } from "./logic.js";
 
 const MERMAID_URL = 'https://cdn.jsdelivr.net/npm/mermaid@11.4.1/dist/mermaid.esm.min.mjs';
 const KEY_G = 'hh-demo-guests-v2'; // v2: registry revamp (arrivals, audit, merge)
 const KEY_S = 'hh-demo-staff';
+const KEY_C = 'hh-demo-contracts';
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -22,7 +24,7 @@ const FLAG_LABEL = {
   smoking: 'Smoking violation', policy: 'Policy violation', do_not_rent: 'Do not rent',
 };
 
-let seed, G, S;
+let seed, G, S, C;
 
 function toast(msg, icon = 'ok') {
   const t = $('#toast');
@@ -39,6 +41,7 @@ function loadState(key, fallback) {
 function save() {
   localStorage.setItem(KEY_G, JSON.stringify(G));
   localStorage.setItem(KEY_S, JSON.stringify(S));
+  if (C) localStorage.setItem(KEY_C, JSON.stringify(C));
 }
 const prop = id => G.properties.find(p => p.id === id);
 const propChip = id => `<span class="prop ${esc(id)}">${esc(prop(id)?.name ?? id)}</span>`;
@@ -48,7 +51,7 @@ const propChip = id => `<span class="prop ${esc(id)}">${esc(prop(id)?.name ?? id
 function route() {
   const h = location.hash.slice(1);
   const tab = h.startsWith('demo') ? 'demo' : (h === 'database' ? 'database' : 'approach');
-  const sub = h === 'demo-staff' ? 'staff' : 'guests';
+  const sub = h === 'demo-staff' ? 'staff' : h === 'demo-contracts' ? 'contracts' : 'guests';
 
   for (const [sel, key, val] of [['.tabs [role="tab"]', 'tab', tab], ['.subtabs [role="tab"]', 'sub', sub]]) {
     document.querySelectorAll(sel).forEach(b => {
@@ -61,7 +64,7 @@ function route() {
 
   if (tab === 'approach') renderDiagram('arch');
   if (tab === 'database') renderDiagram('erd');
-  if (tab === 'demo') sub === 'guests' ? renderGuests() : renderStaff();
+  if (tab === 'demo') ({ guests: renderGuests, staff: renderStaff, contracts: renderContracts })[sub]();
   $('.main-content').scrollTop = 0;
 }
 
@@ -86,7 +89,8 @@ function wireTabs() {
 const ARCH = `flowchart LR
   T["Front-desk tablet<br/>installed web app"] -->|"HTTPS + MFA"| N["Next.js app<br/>hosted on Vercel"]
   M["Manager / owner<br/>laptop"] -->|"HTTPS + MFA"| N
-  N -->|"staff session<br/>row-level security"| DB[("Supabase<br/>Postgres · Auth · Backups")]
+  N -->|"staff session<br/>row-level security"| DB[("Supabase<br/>Postgres · Auth · Storage · Backups")]
+  DB -->|"weekly digest<br/>no costs or documents"| E["Email service<br/>owner + managers"]
   C["choiceADVANTAGE<br/>Quality Inn"] -->|"daily CSV report"| N
   W["Super 8<br/>property system"] -->|"daily CSV report"| N
   ID["ID scanner<br/>existing subscription"] -.->|"API: scan result to the check-in screen<br/>ID image, DOB, license # shown, never stored"| N
@@ -94,7 +98,7 @@ const ARCH = `flowchart LR
   classDef ext fill:#FFFFFF,stroke:#718A96,color:#17283F
   classDef off fill:#F6EEDC,stroke:#B7833D,color:#7A5626,stroke-dasharray:4 3
   class N,DB core
-  class T,M,C,W ext
+  class T,M,C,W,E ext
   class ID off`;
 
 function erdText() {
@@ -147,7 +151,7 @@ async function renderDiagram(name) {
 function renderDatabase() {
   $('#table-cards').innerHTML = seed.schema.tables.map(t => `
     <article class="card tcard">
-      <header><h3>${esc(t.name)}</h3><span class="badge ${t.owner === 'copy' ? 'copy' : 'registry'}">${t.owner === 'copy' ? 'Copy · read-only' : 'Registry'}</span></header>
+      <header><h3>${esc(t.name)}</h3><span class="badge ${esc(t.owner)}">${({ copy: 'Copy · read-only', ops: 'Contracts & compliance' })[t.owner] ?? 'Registry'}</span></header>
       <p class="muted small" style="margin:0">${esc(t.desc)}</p>
       <ul class="cols">${t.columns.map(([type, name, key, note]) => `
         <li><span class="t">${esc(type)}</span><span class="c">${esc(name)}${note ? `<small>${esc(note)}</small>` : ''}</span><span class="k">${esc(key ?? '')}</span></li>`).join('')}
@@ -1097,6 +1101,442 @@ function onStaffClick(e) {
   dlg.showModal();
 }
 
+/* ───────────────────────── 3c · Contracts & Compliance demo ───────────────────────── */
+
+const cui = { role: 'owner', hotel: 'all', view: 'dashboard', itemId: null, cat: 'all', q: '', digestDown: false, coiFor: null };
+const CAT = { permit: 'Permit / license', inspection: 'Inspection', contract: 'Contract', insurance: 'Insurance', franchise: 'Franchise', certification: 'Certification' };
+const RESULTS = { passed: 'Passed', conditional: 'Passed with corrections', failed: 'Failed', renewed: 'Renewed' };
+const DONE_STATES = ['notice_sent', 'not_applicable'];
+
+function resetContractsUI() { Object.assign(cui, { view: 'dashboard', itemId: null, cat: 'all', q: '', digestDown: false, coiFor: null }); }
+
+/** Demo dates are stored relative to an anchor day and shifted to today on load, so the buckets always have content. */
+function shiftDemoDates(data) {
+  const today = todayISO();
+  const delta = Math.round((Date.parse(today) - Date.parse(data.anchor)) / 86400000);
+  if (!delta) return;
+  const walk = o => {
+    for (const [k, v] of Object.entries(o)) {
+      if (k === 'holidays') continue;
+      if (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v)) o[k] = addDays(v, delta);
+      else if (v && typeof v === 'object') walk(v);
+    }
+  };
+  walk(data);
+  data.anchor = today;
+}
+
+const me = () => C.people.find(p => p.id === cui.role);
+const isOwner = () => cui.role === 'owner';
+const hotelsInView = () => isOwner() ? (cui.hotel === 'all' ? ['s8', 'qi'] : [cui.hotel]) : [me()?.propertyId].filter(Boolean);
+const inView = i => i.propertyIds.some(p => hotelsInView().includes(p));
+const canSeeCost = i => isOwner() || i.costVisibility !== 'owner';
+const ab = i => actionBy(i, C.holidays);
+const live = () => C.items.filter(i => i.applies === true && inView(i));
+const actionable = () => live().filter(i => !DONE_STATES.includes(i.status));
+const vendorById = id => C.vendors.find(v => v.id === id);
+const money = n => '$' + Number(n).toLocaleString('en-US', { maximumFractionDigits: 0 });
+const hotelChips = i => i.propertyIds.map(propChip).join(' ');
+const activeVendorIds = () => new Set(live().map(i => i.vendorId).filter(Boolean));
+const vendorFlags = () => C.vendors.filter(v => activeVendorIds().has(v.id) && v.coiRequired && coiStatus(v.coiExpires, todayISO()) !== 'ok');
+const unverifiedCount = () => C.items.filter(i => inView(i) && i.applies !== false && !i.verified).length;
+
+function renderContracts() {
+  const root = $('#demo-contracts');
+  if (!root.dataset.built) {
+    root.dataset.built = '1';
+    root.innerHTML = `
+      <div class="toolbar">
+        <span class="seg-label">Signed in as</span><div class="seg" id="c-role" role="group" aria-label="Signed-in role"></div>
+        <span class="seg-label" id="c-hotel-label">Hotel</span><div class="seg" id="c-hotel" role="group" aria-label="Hotel"></div>
+      </div>
+      <nav class="viewnav" id="c-views" aria-label="Contracts views"></nav>
+      <div id="c-body"></div>`;
+    root.addEventListener('click', onContractsClick);
+    root.addEventListener('submit', onContractsSubmit);
+    root.addEventListener('change', onContractsChange);
+    root.addEventListener('input', e => { if (e.target.id === 'c-q') { cui.q = e.target.value; $('#c-all-rows').innerHTML = allRowsHTML(); } });
+  }
+  const roles = [['owner', 'Owner'], ...C.people.filter(p => p.role === 'manager').map(p => [p.id, `Manager · ${prop(p.propertyId).name}`]), ['front_desk', 'Front desk']];
+  $('#c-role').innerHTML = roles.map(([id, label]) => {
+    const off = C.people.find(p => p.id === id)?.active === false;
+    return `<button data-act="c-role" data-id="${id}" aria-pressed="${cui.role === id}" ${off ? 'disabled title="Login deactivated"' : ''}>${esc(label)}</button>`;
+  }).join('');
+  $('#c-hotel').hidden = $('#c-hotel-label').hidden = !isOwner();
+  $('#c-hotel').innerHTML = [['all', 'Both'], ...G.properties.map(p => [p.id, p.name])].map(([id, label]) =>
+    `<button data-act="c-hotel" data-id="${id}" aria-pressed="${cui.hotel === id}">${esc(label)}</button>`).join('');
+
+  const body = $('#c-body');
+  if (cui.role === 'front_desk') {
+    $('#c-views').innerHTML = '';
+    body.innerHTML = `<div class="alert info">${ico('shield')}<div><strong>Managers and the owner only.</strong> Front-desk logins have no access to contracts, licenses or costs.</div></div>`;
+    return;
+  }
+  const today = todayISO();
+  const due = actionable().filter(i => ['overdue', 'this_month'].includes(dueBucket(ab(i), today))).length;
+  const views = [['dashboard', 'calendar', 'Dashboard', due], ['all', 'doc', 'All items', 0], ['vendors', 'building', 'Vendors', vendorFlags().length], ['setup', 'check', 'Setup', unverifiedCount()], ['digest', 'info', 'Email digest', 0]];
+  $('#c-views').innerHTML = views.map(([id, icon, label, n]) =>
+    `<button data-act="c-view" data-id="${id}" aria-current="${cui.view === id && !cui.itemId ? 'page' : 'false'}">${ico(icon, 'sm')}${label}${n ? `<span class="count">${n}</span>` : ''}</button>`).join('');
+
+  const item = C.items.find(i => i.id === cui.itemId);
+  body.innerHTML = item && inView(item) ? itemHTML(item)
+    : ({ dashboard: dashboardHTML, all: allItemsHTML, vendors: vendorsHTML, setup: setupHTML, digest: digestHTML })[cui.view]();
+}
+
+function heartbeatHTML() {
+  const last = C.digest.runs[0];
+  const ok = !cui.digestDown && digestHealthy(last?.at, todayISO());
+  const lastAt = cui.digestDown ? addDays(todayISO(), -9) : last.at;
+  const toggle = isOwner() ? `<button class="btn ghost small" data-act="c-digest-toggle">${cui.digestDown ? 'Restore demo' : 'Demo: simulate a missed week'}</button>` : '';
+  return ok
+    ? `<div class="alert ok">${ico('ok')}<div style="flex:1"><strong>Reminder email sent ${esc(fmtDate(lastAt))}</strong> to ${plural(last.recipients, 'recipient')}. Next: ${esc(C.digest.day)}.</div>${toggle}</div>`
+    : `<div class="alert danger">${ico('stop')}<div style="flex:1"><strong>No reminder email for 9 days</strong> (last ${esc(fmtDate(lastAt))}). Check email delivery; the owner has been alerted. This dashboard is still current.</div>${toggle}</div>`;
+}
+
+function dashboardHTML() {
+  const today = todayISO();
+  const items = actionable().sort((a, b) => ab(a).localeCompare(ab(b)));
+  const by = b => items.filter(i => dueBucket(ab(i), today) === b);
+  const notice = items.filter(i => i.autoRenew && ab(i) >= today && ab(i) <= addDays(today, 60));
+  const unverified = unverifiedCount();
+  const moved = live().filter(i => i.reassignedFrom);
+  const kpi = (v, l, d, cls = '') => `<div class="kpi"><div class="v ${cls}">${v}</div><div class="l">${l}</div><div class="d">${d}</div></div>`;
+  return `
+    ${heartbeatHTML()}
+    ${moved.length ? `<div class="alert warn">${ico('warn')}<div><strong>${plural(moved.length, 'item')} moved to the owner</strong> because ${esc(moved[0].reassignedFrom)}'s login was deactivated. Assign a new manager to take them over.</div></div>` : ''}
+    <div class="kpis six">
+      ${kpi(by('overdue').length, 'Overdue', 'action-by date passed', by('overdue').length ? 'short' : 'good')}
+      ${kpi(by('this_month').length, 'This month', esc(fmtMonth(today)))}
+      ${kpi(by('next_month').length, 'Next month', esc(fmtMonth(addMonths(today.slice(0, 8) + '01', 1))))}
+      ${kpi(notice.length, 'Notice deadlines', 'auto-renewals, next 60 days')}
+      ${kpi(unverified, 'Unverified', 'starter items to confirm', unverified ? 'warn-text' : 'good')}
+      ${kpi(vendorFlags().length, 'Vendor insurance', 'certificates expired, missing or expiring', vendorFlags().length ? 'short' : 'good')}
+    </div>
+    ${[['overdue', 'Overdue'], ['this_month', 'This month'], ['next_month', 'Next month']].map(([b, title]) => `
+      <section class="card c-list"><h3>${title} <span class="muted small">${plural(by(b).length, 'item')}</span></h3>
+        ${by(b).length ? itemsTable(by(b)) : `<p class="muted small">${b === 'overdue' ? 'Nothing overdue.' : 'Nothing due.'}</p>`}</section>`).join('')}
+    <h3 class="sub-h">Inspection readiness (unannounced visits)</h3>
+    <div class="grid two">${C.readiness.filter(r => hotelsInView().includes(r.propertyId)).map(readinessHTML).join('')}</div>
+    <h3 class="sub-h">Routine checks <span class="muted small">(dashboard only, not emailed)</span></h3>
+    ${routineHTML()}`;
+}
+
+function itemsTable(list, { cost = false } = {}) {
+  const today = todayISO();
+  return `<div class="table-wrap"><table>
+    <thead><tr><th scope="col">Action by</th><th scope="col">Due</th><th scope="col">Item</th><th scope="col">Hotel</th><th scope="col">Responsible</th><th scope="col">Checklist</th>${cost ? '<th scope="col">Annual cost</th>' : ''}<th scope="col"><span class="sr-only">Open</span></th></tr></thead>
+    <tbody>${list.map(i => {
+      const done = i.tasks.filter(t => t.done).length;
+      return `<tr>
+        <td class="tnum">${esc(fmtDate(ab(i)))}${i.autoRenew ? '<br><span class="badge copy">notice deadline</span>' : ''}</td>
+        <td class="tnum">${esc(fmtDate(i.due))}${i.due < today ? '<br><span class="badge bad">Expired</span>' : ''}${i.status === 'notice_sent' ? '<br><span class="badge ok">Notice sent</span>' : ''}</td>
+        <td><strong>${esc(i.title)}</strong><br><span class="muted small">${esc(CAT[i.category])}${i.holder ? ` · ${esc(i.holder)}` : ''}${i.verified ? '' : ' · <span class="warn-text">unverified</span>'}</span></td>
+        <td>${hotelChips(i)}</td>
+        <td class="small">${esc(i.owner)}</td>
+        <td class="small tnum">${done} / ${i.tasks.length}</td>
+        ${cost ? `<td class="tnum small">${canSeeCost(i) ? money(hotelsInView().reduce((n, p) => n + costShare(i, p), 0)) : '<span class="muted">Owner only</span>'}</td>` : ''}
+        <td style="text-align:right"><button class="btn ghost small" data-act="c-open" data-id="${i.id}" aria-label="Open ${esc(i.title)}">Open</button></td>
+      </tr>`;
+    }).join('')}</tbody></table></div>`;
+}
+
+function readinessHTML(r) {
+  const open = r.corrections.filter(c => !c.done);
+  return `<div class="card"><h3 style="font-size:16px">${esc(r.title)} ${propChip(r.propertyId)}</h3>
+    <p class="small">Last visit ${esc(fmtDate(r.last))}: <strong>${esc(r.result)}</strong></p>
+    ${open.length ? open.map(c => `<div class="alert ${c.due < todayISO() ? 'danger' : 'warn'}">${ico('warn')}<div style="flex:1">${esc(c.t)}<span class="meta">Fix by ${esc(fmtDate(c.due))}</span></div>
+      <button class="btn ghost small" data-act="c-fix" data-id="${r.id}" data-i="${r.corrections.indexOf(c)}">Mark fixed</button></div>`).join('')
+      : `<p class="small good">${ico('check', 'sm')} No open corrections.</p>`}</div>`;
+}
+
+function routineHTML() {
+  const today = todayISO();
+  const rows = C.routine.filter(r => hotelsInView().includes(r.propertyId));
+  return `<div class="card table-wrap" style="padding:0"><table>
+    <thead><tr><th scope="col">Check</th><th scope="col">Hotel</th><th scope="col">Last done</th><th scope="col">Next</th><th scope="col"><span class="sr-only">Action</span></th></tr></thead>
+    <tbody>${rows.map(r => {
+      const next = addDays(r.last, r.everyDays);
+      return `<tr>
+      <td>${esc(r.title)}</td><td>${propChip(r.propertyId)}</td><td class="tnum">${esc(fmtDate(r.last))}</td>
+      <td class="tnum">${esc(fmtDate(next))} ${next < today ? '<span class="badge bad">Overdue</span>' : ''}</td>
+      <td style="text-align:right"><button class="btn ghost small" data-act="c-routine" data-id="${r.id}">Log check today</button></td></tr>`;
+    }).join('')}</tbody></table></div>`;
+}
+
+function allItemsHTML() {
+  const hotels = hotelsInView();
+  const forecast = isOwner() ? `<div class="card"><h3>Next 12 months: contract &amp; compliance cost</h3>
+    <div class="table-wrap"><table><thead><tr><th scope="col">Category</th>${hotels.map(p => `<th scope="col">${esc(prop(p).name)}</th>`).join('')}</tr></thead>
+    <tbody>${Object.entries(CAT).map(([k, label]) => `<tr><td>${label}</td>${hotels.map(p => `<td class="tnum">${money(live().filter(i => i.category === k).reduce((n, i) => n + costShare(i, p), 0))}</td>`).join('')}</tr>`).join('')}
+    <tr><td><strong>Total</strong></td>${hotels.map(p => `<td class="tnum"><strong>${money(live().reduce((n, i) => n + costShare(i, p), 0))}</strong></td>`).join('')}</tr></tbody></table></div>
+    <p class="muted small">Annual cost of each item, split by each hotel's share. Owner only.</p></div>` : '';
+  return `${forecast}
+    <section class="card">
+      <div class="card-head"><h3>All items</h3>
+        <div class="actions-row" style="margin:0">
+          <label class="sr-only" for="c-cat">Category</label>
+          <select id="c-cat" style="width:auto">${[['all', 'All categories'], ...Object.entries(CAT)].map(([k, l]) => `<option value="${k}" ${cui.cat === k ? 'selected' : ''}>${l}</option>`).join('')}</select>
+          <label class="sr-only" for="c-q">Search items</label>
+          <input id="c-q" type="search" placeholder="Search items" value="${esc(cui.q)}" style="width:200px">
+        </div></div>
+      <div id="c-all-rows">${allRowsHTML()}</div>
+    </section>`;
+}
+
+function allRowsHTML() {
+  const q = cui.q.trim().toLowerCase();
+  const list = live().filter(i => (cui.cat === 'all' || i.category === cui.cat) && (!q || `${i.title} ${i.ref} ${vendorById(i.vendorId)?.name ?? ''}`.toLowerCase().includes(q)))
+    .sort((a, b) => ab(a).localeCompare(ab(b)));
+  return list.length ? itemsTable(list, { cost: true }) : '<p class="muted small">No items match.</p>';
+}
+
+function itemHTML(i) {
+  const today = todayISO();
+  const v = vendorById(i.vendorId);
+  const a = ab(i);
+  const ro = (l, val) => `<div class="ro"><span class="ro-l">${l}</span><span class="ro-v">${val}</span></div>`;
+  const back = i.autoRenew ? `${i.noticeDays} days' notice + ${i.noticeBuffer} days for mailing` : `${i.leadDays} days' lead time`;
+  const raw = addDays(i.due, -(i.autoRenew ? i.noticeDays + i.noticeBuffer : i.leadDays));
+  const docsOk = canSeeCost(i);
+  const nextDefault = addMonths(i.due > today ? i.due : today, i.cycleMonths || 12);
+  const defResult = ['permit', 'insurance', 'contract', 'certification'].includes(i.category) ? 'renewed' : 'passed';
+  return `
+    <p><button class="btn ghost small" data-act="c-back">← Back</button></p>
+    <div class="split">
+      <aside class="card">
+        <h3>${esc(i.title)}</h3>
+        <p class="muted small">${esc(CAT[i.category])} · ${hotelChips(i)}</p>
+        ${ro('Reference', `<span class="mono">${esc(i.ref)}</span>`)}
+        ${ro(i.vendorId ? 'Vendor' : 'Agency', esc(v?.name ?? i.agency ?? i.verifySource))}
+        ${i.holder ? ro('Holder', esc(i.holder)) : ''}
+        ${ro('Due', `${esc(fmtDate(i.due))}${i.due < today ? ' <span class="badge bad">Expired</span>' : ''}`)}
+        ${ro('Action by', `<strong>${esc(fmtDate(a))}</strong><br><span class="muted small">${esc(fmtDate(i.due))} − ${esc(back)}${raw !== a ? `; ${esc(fmtDate(raw))} is a weekend or holiday, so it moves earlier` : ''}</span>`)}
+        ${ro('Repeats', i.cycleMonths ? `every ${plural(i.cycleMonths, 'month')}` : 'one-off')}
+        ${ro('Annual cost', canSeeCost(i) ? `${money(i.annualCost)}${i.propertyIds.length > 1 ? `<br><span class="muted small">${i.propertyIds.map(p => `${esc(prop(p).name)} ${money(costShare(i, p))}`).join(' · ')}</span>` : ''}` : '<span class="muted">Owner only</span>')}
+        ${ro('Responsible', `${esc(i.owner)}<br><span class="muted small">Backup: ${esc(i.backup)}</span>`)}
+        ${ro('Verified', i.verified ? `${ico('check', 'sm')} with ${esc(i.verifySource)}` : `<span class="warn-text">Not yet</span>: confirm with ${esc(i.verifySource)} (Setup)`)}
+        ${i.autoRenew ? ro('Notice', esc(i.noticeMethod)) : ''}
+      </aside>
+      <div>
+        <section class="card"><h3>What's needed</h3>
+          ${i.tasks.map((t, n) => `<label class="check"><input type="checkbox" data-act="c-task" data-n="${n}" ${t.done ? 'checked' : ''}><span>${esc(t.t)}</span></label>`).join('')}
+          <label style="max-width:260px">Status<select id="c-status">${[['open', 'Not started'], ['in_progress', 'In progress'], ['booked', 'Booked / scheduled'], ...(i.status === 'notice_sent' ? [['notice_sent', 'Notice sent']] : [])].map(([k, l]) => `<option value="${k}" ${i.status === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
+        </section>
+        ${i.autoRenew ? `
+        <form class="card" id="c-notice" novalidate><h3>Cancellation or renegotiation notice</h3>
+          <p class="small">Required method: <strong>${esc(i.noticeMethod)}</strong></p>
+          ${i.noticeSent ? `<div class="alert ok">${ico('ok')}<div>Notice sent ${esc(fmtDate(i.noticeSent.date))} · tracking <span class="mono">${esc(i.noticeSent.tracking)}</span></div></div>` : `
+          <div class="form-grid">
+            <label>Date sent<input type="date" name="date" value="${today}" max="${today}"></label>
+            <label>Tracking / confirmation number *<input name="tracking" maxlength="60" autocomplete="off"><span class="hint">Certified-mail tracking, portal confirmation or email receipt</span></label>
+          </div>
+          <div id="c-notice-msg" role="alert"></div>
+          <p class="actions-row"><button class="btn">Record notice</button></p>`}
+        </form>` : ''}
+        <form class="card" id="c-done" novalidate><h3>Mark this cycle done</h3>
+          <p class="muted small">Proof is required. The next cycle starts from the expiry date on the proof, not from today.</p>
+          <div class="form-grid">
+            <label>Result<select name="result">${Object.entries(RESULTS).map(([k, l]) => `<option value="${k}" ${k === defResult ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
+            <label>Proof (PDF, JPG or PNG, max 20 MB) *<input type="file" name="proof" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"></label>
+            <label><span id="c-due-label">New expiry / next due *</span><input type="date" name="due" value="${nextDefault}" min="${addDays(today, 1)}"></label>
+          </div>
+          <div id="c-done-msg" role="alert"></div>
+          <p class="actions-row"><button class="btn">${ico('check', 'sm')}Mark done</button></p>
+          <p class="muted small">Demo: only the file name is kept. Production stores the file in private storage.</p>
+        </form>
+        <section class="card"><h3>Documents</h3>
+          ${docsOk ? (i.docs.length ? i.docs.map(d => `<div class="result"><span>${ico('doc', 'sm')} ${esc(d)}</span><button class="btn ghost small" data-act="c-doc">Open</button></div>`).join('') : '<p class="muted small">No documents yet.</p>')
+            : `<p class="muted small">${ico('eye-off', 'sm')} Owner only.</p>`}
+        </section>
+        <section class="card"><h3>History</h3>
+          ${i.history.length ? `<div class="table-wrap"><table><thead><tr><th scope="col">Date</th><th scope="col">Result</th><th scope="col">Proof</th></tr></thead>
+            <tbody>${i.history.map(h => `<tr><td class="tnum">${esc(fmtDate(h.date))}</td><td>${esc(h.result)}</td><td class="small">${docsOk ? esc(h.proof) : '<span class="muted">Owner only</span>'}</td></tr>`).join('')}</tbody></table></div>` : '<p class="muted small">No history yet.</p>'}
+        </section>
+      </div>
+    </div>`;
+}
+
+function vendorsHTML() {
+  const today = todayISO();
+  const ids = activeVendorIds();
+  const list = C.vendors.filter(v => ids.has(v.id));
+  const label = { ok: ['ok', 'Current'], expiring: ['copy', 'Expires soon'], expired: ['bad', 'Expired'], missing: ['bad', 'Missing'] };
+  const stop = vendorFlags().filter(v => coiStatus(v.coiExpires, today) !== 'expiring');
+  return `
+    ${stop.length ? `<div class="alert danger">${ico('stop')}<div><strong>Don't let these vendors work on site</strong> until a current certificate of insurance is on file: ${stop.map(v => esc(v.name)).join(', ')}.</div></div>` : ''}
+    <section class="card"><h3>Vendors with active contracts</h3>
+      <div class="table-wrap"><table>
+        <thead><tr><th scope="col">Vendor</th><th scope="col">Trade</th><th scope="col">Contact</th><th scope="col">Items</th><th scope="col">Insurance certificate</th><th scope="col"><span class="sr-only">Action</span></th></tr></thead>
+        <tbody>${list.map(v => {
+          const st = v.coiRequired ? coiStatus(v.coiExpires, today) : null;
+          const n = live().filter(i => i.vendorId === v.id).length;
+          return `<tr>
+            <td><strong>${esc(v.name)}</strong></td><td class="small">${esc(v.trade)}</td>
+            <td class="small">${esc(v.phone)}<br>${esc(v.email)}</td><td class="tnum">${n}</td>
+            <td>${st ? `<span class="badge ${label[st][0]}">${label[st][1]}</span>${v.coiExpires ? `<br><span class="small tnum">${esc(fmtDate(v.coiExpires))}</span>` : ''}` : '<span class="muted small">Not required (off-site)</span>'}</td>
+            <td style="text-align:right">${v.coiRequired ? `<button class="btn ghost small" data-act="c-coi" data-id="${v.id}">Record new certificate</button>` : ''}</td>
+          </tr>${cui.coiFor === v.id ? `<tr><td colspan="6"><form id="c-coi-form" class="form-grid" novalidate data-id="${v.id}">
+            <label>Certificate (PDF, JPG or PNG) *<input type="file" name="proof" accept=".pdf,.jpg,.jpeg,.png"></label>
+            <label>Expires *<input type="date" name="due" min="${addDays(today, 1)}"></label>
+            <div style="align-self:end"><button class="btn small">Save certificate</button></div>
+            <div id="c-coi-msg" role="alert" style="grid-column:1/-1"></div></form></td></tr>` : ''}`;
+        }).join('')}</tbody></table></div>
+    </section>`;
+}
+
+function setupHTML() {
+  const hotels = hotelsInView();
+  const unverified = C.items.filter(i => inView(i) && i.applies === true && !i.verified);
+  const toConfirm = C.items.filter(i => inView(i) && i.applies === null);
+  const notApplicable = C.items.filter(i => inView(i) && i.applies === false);
+  const managers = C.people.filter(p => p.role === 'manager');
+  return `
+    <div class="grid two">${hotels.map(p => {
+      const mine = C.items.filter(i => i.propertyIds.includes(p));
+      const decided = mine.filter(i => i.applies === false || (i.applies === true && i.verified)).length;
+      const pct = Math.round(decided / mine.length * 100);
+      return `<div class="card"><h3>${esc(prop(p).name)} setup</h3>
+        <div class="progress" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100" aria-label="${esc(prop(p).name)} setup progress"><span style="width:${pct}%"></span></div>
+        <p class="small tnum">${decided} of ${mine.length} items verified or marked "doesn't apply"</p></div>`;
+    }).join('')}</div>
+    <section class="card"><h3>To verify <span class="muted small">${plural(unverified.length, 'item')}</span></h3>
+      <p class="muted small">Starter items are suggestions. Check each one against the real permit, certificate or contract, and note what you checked.</p>
+      ${unverified.map(i => `<form class="result c-verify" data-id="${i.id}" novalidate>
+        <div><strong>${esc(i.title)}</strong> ${hotelChips(i)}<br><span class="muted small">Verify with ${esc(i.verifySource)}</span></div>
+        <div class="actions-row" style="margin:0"><label class="sr-only" for="v-${i.id}">Checked against</label>
+          <input id="v-${i.id}" name="note" placeholder="Checked against, e.g. permit DEMO-123" maxlength="80" style="width:240px">
+          <button class="btn small">Verify</button></div></form>`).join('') || '<p class="small good">Everything is verified.</p>'}
+    </section>
+    <section class="card"><h3>Does this apply? <span class="muted small">${plural(toConfirm.length, 'item')}</span></h3>
+      ${toConfirm.map(i => `<div class="result"><div><strong>${esc(i.title)}</strong> ${hotelChips(i)}<br><span class="muted small">${esc(i.why ?? '')}. Ask: ${esc(i.verifySource)}</span></div>
+        <div class="actions-row" style="margin:0"><button class="btn small" data-act="c-applies" data-id="${i.id}" data-v="yes">Applies</button><button class="btn ghost small" data-act="c-applies" data-id="${i.id}" data-v="no">Doesn't apply</button></div></div>`).join('') || '<p class="small good">Nothing left to decide.</p>'}
+    </section>
+    <section class="card"><h3>Doesn't apply</h3>
+      ${notApplicable.map(i => `<div class="result"><div>${esc(i.title)} ${hotelChips(i)}<br><span class="muted small">${esc(i.why ?? '')}</span></div><button class="btn ghost small" data-act="c-applies" data-id="${i.id}" data-v="undo">Undo</button></div>`).join('') || '<p class="muted small">None.</p>'}
+    </section>
+    ${isOwner() ? `<section class="card"><h3>People &amp; reminder emails</h3>
+      <p class="muted small">The owner gets every hotel's reminders. Each manager gets their own hotel. Deactivating a login moves that person's items to the owner.</p>
+      ${managers.map(m => `<div class="result"><div><strong>${esc(m.name)}</strong> · Manager, ${esc(prop(m.propertyId).name)}<br><span class="muted small">${esc(m.email)} · ${m.active ? 'gets the weekly email' : 'login deactivated'}</span></div>
+        ${m.active ? `<button class="btn ghost small" data-act="c-deactivate" data-id="${m.id}">Deactivate login</button>` : '<span class="badge bad">Deactivated</span>'}</div>`).join('')}
+    </section>` : ''}`;
+}
+
+function digestHTML() {
+  const today = todayISO();
+  const items = C.items.filter(i => i.applies === true && !DONE_STATES.includes(i.status));
+  const recipients = [C.people.find(p => p.role === 'owner'), ...C.people.filter(p => p.role === 'manager' && p.active)]
+    .filter(p => isOwner() || p.id === cui.role);
+  const lines = arr => arr.map(x => `<li>${esc(x.title)} · ${x.propertyIds.map(p => esc(prop(p).name)).join(' + ')} · act by <strong>${esc(fmtDate(x.actionBy))}</strong></li>`).join('');
+  return `
+    ${heartbeatHTML()}
+    <p class="muted small">Sent ${esc(C.digest.day)}. Each email lists what needs action and nothing else: no costs, no documents, no links that open a document.</p>
+    <div class="grid two">${recipients.map(r => {
+      const d = digestFor(items, r.role === 'owner' ? { role: 'owner' } : { role: 'manager', propertyId: r.propertyId }, today, C.holidays);
+      return `<article class="card email">
+        <p class="small muted">To: ${esc(r.name)} &lt;${esc(r.email)}&gt;<br>Subject: <strong>HospitalityHub: ${plural(d.total, 'item')} need${d.total === 1 ? 's' : ''} action</strong></p>
+        ${d.overdue.length ? `<h4>Overdue</h4><ul>${lines(d.overdue)}</ul>` : ''}
+        ${d.soon.length ? `<h4>Act within 30 days</h4><ul>${lines(d.soon)}</ul>` : ''}
+        ${d.notice.length ? `<h4>Contract notice deadlines (60 days)</h4><ul>${lines(d.notice)}</ul>` : ''}
+        <p><span class="btn small" aria-hidden="true">Open HospitalityHub</span></p>
+        <p class="muted small">Sign in to see details. Routine monthly checks are on the dashboard.</p>
+      </article>`;
+    }).join('')}</div>
+    <section class="card"><h3>Send history</h3>
+      <div class="table-wrap"><table><thead><tr><th scope="col">Sent</th><th scope="col">Status</th><th scope="col">Recipients</th></tr></thead>
+      <tbody>${C.digest.runs.map(r => `<tr><td class="tnum">${esc(fmtDate(r.at))}</td><td>${esc(r.status)}</td><td class="tnum">${r.recipients}</td></tr>`).join('')}</tbody></table></div>
+    </section>`;
+}
+
+function onContractsClick(e) {
+  const b = e.target.closest('[data-act]');
+  if (!b || b.tagName === 'INPUT') return;
+  const { act, id } = b.dataset;
+  const item = C.items.find(i => i.id === (id ?? cui.itemId));
+  switch (act) {
+    case 'c-role': cui.role = id; cui.itemId = null; cui.coiFor = null; break;
+    case 'c-hotel': cui.hotel = id; break;
+    case 'c-view': cui.view = id; cui.itemId = null; cui.coiFor = null; break;
+    case 'c-open': cui.itemId = id; break;
+    case 'c-back': cui.itemId = null; break;
+    case 'c-digest-toggle': cui.digestDown = !cui.digestDown; break;
+    case 'c-doc': toast('Opened through a 5-minute private link. The open is logged.', 'shield'); return;
+    case 'c-coi': cui.coiFor = cui.coiFor === id ? null : id; break;
+    case 'c-routine': { C.routine.find(x => x.id === id).last = todayISO(); toast('Check logged'); break; }
+    case 'c-fix': { C.readiness.find(x => x.id === id).corrections[Number(b.dataset.i)].done = true; toast('Correction marked fixed'); break; }
+    case 'c-applies': {
+      const v = b.dataset.v;
+      item.applies = v === 'yes' ? true : v === 'no' ? false : null;
+      item.status = v === 'no' ? 'not_applicable' : 'open';
+      if (v === 'yes') item.verified = false;
+      if (v === 'no') item.why = `Marked "doesn't apply" by ${me()?.name ?? 'Owner'} on ${fmtDate(todayISO())}`;
+      break;
+    }
+    case 'c-deactivate': {
+      const m = C.people.find(p => p.id === id);
+      if (!confirm(`Deactivate ${m.name}'s login? Their items move to the owner and they stop getting reminder emails.`)) return;
+      m.active = false;
+      toast(`${plural(reassignOwner(C.items, m.name, 'Owner'), 'item')} moved to the owner`);
+      break;
+    }
+    default: return;
+  }
+  save();
+  renderContracts();
+}
+
+function onContractsChange(e) {
+  const t = e.target;
+  const item = C.items.find(i => i.id === cui.itemId);
+  if (t.dataset.act === 'c-task') { item.tasks[Number(t.dataset.n)].done = t.checked; save(); return; }
+  if (t.id === 'c-status') { item.status = t.value; save(); toast('Status updated'); return; }
+  if (t.id === 'c-cat') { cui.cat = t.value; $('#c-all-rows').innerHTML = allRowsHTML(); return; }
+  if (t.name === 'result' && t.form?.id === 'c-done') $('#c-due-label').textContent = t.value === 'failed' ? 'Re-inspection date *' : 'New expiry / next due *';
+}
+
+function onContractsSubmit(e) {
+  e.preventDefault();
+  const f = e.target;
+  const today = todayISO();
+  const fail = (sel, msg, field) => { $(sel).innerHTML = `<div class="alert warn" style="margin-top:12px">${ico('warn')}<div>${esc(msg)}</div></div>`; f.elements[field]?.focus(); };
+  const item = C.items.find(i => i.id === cui.itemId);
+
+  if (f.id === 'c-done') {
+    const file = f.elements.proof.files[0];
+    const err = validateDone({ proofName: file?.name, proofSize: file?.size, newDue: f.elements.due.value, today });
+    if (err) return fail('#c-done-msg', err, file ? 'due' : 'proof');
+    const result = RESULTS[f.elements.result.value];
+    item.history.unshift({ date: today, result, proof: file.name });
+    item.docs.unshift(file.name);
+    item.due = f.elements.due.value;
+    item.tasks.forEach(t => { t.done = false; });
+    item.status = 'open';
+    delete item.noticeSent;
+    toast(`${result}. Next due ${fmtDate(item.due)}`);
+  } else if (f.id === 'c-notice') {
+    const tracking = f.elements.tracking.value.trim();
+    if (!tracking) return fail('#c-notice-msg', 'Enter the tracking or confirmation number. A notice without proof of sending may not count.', 'tracking');
+    item.noticeSent = { date: f.elements.date.value || today, tracking };
+    item.status = 'notice_sent';
+    item.history.unshift({ date: item.noticeSent.date, result: 'Notice sent', proof: tracking });
+    toast('Notice recorded');
+  } else if (f.id === 'c-coi-form') {
+    const file = f.elements.proof.files[0];
+    const err = validateDone({ proofName: file?.name, proofSize: file?.size, newDue: f.elements.due.value, today });
+    if (err) return fail('#c-coi-msg', err.replace('inspection report, permit, certificate or signed renewal', 'certificate of insurance'), file ? 'due' : 'proof');
+    const v = vendorById(f.dataset.id);
+    v.coiExpires = f.elements.due.value;
+    cui.coiFor = null;
+    toast(`Certificate saved for ${v.name}`);
+  } else if (f.classList.contains('c-verify')) {
+    const note = f.elements.note.value.trim();
+    if (!note) { f.elements.note.setAttribute('aria-invalid', 'true'); f.elements.note.focus(); return toast('Note what you checked it against', 'warn'); }
+    Object.assign(C.items.find(i => i.id === f.dataset.id), { verified: true, verifiedNote: note, verifiedOn: today });
+    toast('Verified');
+  } else return;
+  save();
+  renderContracts();
+}
+
 /* ───────────────────────── Boot ───────────────────────── */
 
 /** Imported demo arrivals always land on "today", so the arrivals list works on any day the demo is opened. */
@@ -1110,23 +1550,29 @@ function datedArrivals(data) {
 
 async function boot() {
   const get = p => fetch(p).then(r => { if (!r.ok) throw new Error(p); return r.json(); });
-  const [schema, notStored, guests, staff] = await Promise.all([
-    get('data/schema.json'), get('data/not-stored.json'), get('data/demo-guests.json'), get('data/demo-staff.json'),
+  const [schema, notStored, guests, staff, contracts] = await Promise.all([
+    get('data/schema.json'), get('data/not-stored.json'), get('data/demo-guests.json'), get('data/demo-staff.json'), get('data/demo-contracts.json'),
   ]);
-  seed = { schema, notStored, guests, staff };
+  seed = { schema, notStored, guests, staff, contracts };
   G = loadState(KEY_G, guests);
   S = loadState(KEY_S, staff);
+  C = loadState(KEY_C, contracts);
   datedArrivals(G);
+  shiftDemoDates(C);
 
   renderDatabase();
   wireTabs();
   $('#reset-demo').addEventListener('click', () => {
     localStorage.removeItem(KEY_G);
     localStorage.removeItem(KEY_S);
+    localStorage.removeItem(KEY_C);
     G = structuredClone(seed.guests);
     S = structuredClone(seed.staff);
+    C = structuredClone(seed.contracts);
     datedArrivals(G);
+    shiftDemoDates(C);
     resetGuestsUI();
+    resetContractsUI();
     route();
     toast('Demo data reset', 'reset');
   });

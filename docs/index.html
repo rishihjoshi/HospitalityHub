@@ -45,6 +45,7 @@
   <symbol id="i-reset" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></symbol>
   <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></symbol>
   <symbol id="i-id" viewBox="0 0 24 24"><path d="M16 10h2"/><path d="M16 14h2"/><path d="M6.17 15a3 3 0 0 1 5.66 0"/><circle cx="9" cy="11" r="2"/><rect x="2" y="5" width="20" height="14" rx="2"/></symbol>
+  <symbol id="i-clipboard" viewBox="0 0 24 24"><rect width="8" height="4" x="8" y="2" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="m9 14 2 2 4-4"/></symbol>
   <symbol id="i-eye-off" viewBox="0 0 24 24"><path d="M10.73 5.08a10.74 10.74 0 0 1 11.2 6.57 1 1 0 0 1 0 .7 10.75 10.75 0 0 1-1.44 2.49"/><path d="M14.08 14.16a3 3 0 0 1-4.24-4.24"/><path d="M17.48 17.5a10.75 10.75 0 0 1-15.42-5.15 1 1 0 0 1 0-.7 10.75 10.75 0 0 1 4.45-5.14"/><path d="m2 2 20 20"/></symbol>
   <symbol id="i-plus" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="M12 5v14"/></symbol>
 </svg>
@@ -102,6 +103,7 @@
               <li><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>A guest registry shared by the Super 8 and the Quality Inn</li>
               <li><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>Stay history, party size, children count, pets, preferences and incident flags</li>
               <li><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>A repeat-guest and crew report that feeds negotiated rates <em>inside</em> each brand's system</li>
+              <li><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>One tracker for every license, inspection, contract, insurance policy and certification at both hotels</li>
             </ul>
           </div>
           <div class="card isnt">
@@ -111,6 +113,7 @@
               <li><svg class="i" aria-hidden="true"><use href="#i-x"/></svg>An ID scanner: the existing scanner subscription keeps doing ID checks. Its API only prefills check-in</li>
               <li><svg class="i" aria-hidden="true"><use href="#i-x"/></svg>"KYC": that's a banking term; this is the <strong>guest registry</strong></li>
               <li><svg class="i" aria-hidden="true"><use href="#i-x"/></svg>A way to pull guests off brand booking channels</li>
+              <li><svg class="i" aria-hidden="true"><use href="#i-x"/></svg>A maintenance work-order system: the tracker keeps deadlines and proof, not repairs</li>
             </ul>
           </div>
         </div>
@@ -138,6 +141,7 @@
               <li>Server actions run every write as the signed-in staff member</li>
               <li>Installable on desk tablets as a PWA, with no offline copy of guest data</li>
               <li>Manager screens: flags, company accounts, duplicate merge, CSV import</li>
+              <li>Contracts &amp; compliance dashboard for the owner and managers</li>
             </ul>
           </article>
           <article class="card stack-card">
@@ -148,6 +152,7 @@
               <li>Named logins with authenticator-app MFA, no shared desk accounts</li>
               <li>Row-level security enforces three roles: front desk, manager, owner</li>
               <li>Audited search and flag functions; scheduled retention clean-up</li>
+              <li>Private file storage for contracts and certificates; nightly due-date job and weekly reminder email</li>
             </ul>
           </article>
           <article class="card stack-card">
@@ -198,22 +203,69 @@
       </div>
 
       <div class="section">
-        <div class="section-head"><span class="section-num">1.5</span><h2>Roadmap</h2><p class="muted small">Phase 0 decides go / no-go before any guest data is collected.</p></div>
+        <div class="section-head"><span class="section-num">1.5</span><h2>Contracts, licenses &amp; inspections</h2><p class="muted small">Everything it takes to keep both hotels legally open, insured and serviced, with proof on file. Both hotels have a prepared breakfast, an elevator and a pool.</p></div>
+        <div>
+        <div class="grid three">
+          <article class="card"><h3>Permits &amp; inspections</h3><p class="small muted">Business license, lodging and food-service health permits, pool permit, elevator certificate, fire marshal, fire alarm, sprinklers, extinguishers, backflow. Kitchen hood only if the breakfast equipment needs one.</p></article>
+          <article class="card"><h3>Contracts &amp; vendors</h3><p class="small muted">Elevator, HVAC, pest control, waste, pool service, internet and TV, card processing, the ID scanner. Each vendor's certificate of insurance is tracked too.</p></article>
+          <article class="card"><h3>Insurance, franchise, people</h3><p class="small muted">Property, liability and workers' comp policies; Wyndham and Choice agreements, quality inspections and card-security checks; pool operator and food handler certificates.</p></article>
+        </div>
+        <div class="grid two">
+          <div class="card">
+            <h3>Two dates for every item</h3>
+            <p class="small"><strong>Due:</strong> when it expires, the inspection is due or the contract ends. <strong>Action-by:</strong> when someone must start. For an auto-renewing contract that is the end date minus the notice period minus 7 days for mailing; for a permit it is the due date minus a lead time. Weekends and holidays always move it <em>earlier</em>.</p>
+            <p class="small">The dashboard sorts by action-by date into <strong>overdue, this month and next month</strong>, each with a "what's needed" checklist.</p>
+          </div>
+          <div class="card">
+            <h3>Reminders</h3>
+            <ul class="list-check">
+              <li><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>Weekly email on Monday morning: the owner gets both hotels, each manager gets their own hotel</li>
+              <li><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>Emails list what needs action and nothing else: no costs, documents or document links</li>
+              <li><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>"Last digest sent" shows on the dashboard and turns red if a week is missed</li>
+              <li><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>Monthly routine checks stay on the dashboard so the email stays short</li>
+            </ul>
+          </div>
+        </div>
+        <div class="card table-wrap" style="margin-top:16px">
+          <h3>Safeguards from the red-team review</h3>
+          <table>
+            <thead><tr><th scope="col">Risk</th><th scope="col">Safeguard</th></tr></thead>
+            <tbody>
+              <tr><td>Reminder emails quietly stop</td><td>The dashboard is the source of truth; a red banner after 8 days without a digest; a failed send alerts the owner</td></tr>
+              <tr><td>The starter list is wrong for Virginia or North Carolina</td><td>Every item names who to verify it with and stays "Unverified" until checked against the real permit</td></tr>
+              <tr><td>A cancellation notice is sent the wrong way</td><td>Each contract stores the required method and address; "notice sent" needs a tracking number</td></tr>
+              <tr><td>Marked done with nothing to show an inspector</td><td>Done requires the report or certificate and the new expiry date from it; the next cycle starts from that date</td></tr>
+              <tr><td>Contracts and policies leak</td><td>Private storage, 5-minute links, every open audited; managers don't see owner-only costs</td></tr>
+              <tr><td>Staff certifications become an HR file</td><td>Name, expiry and certificate only; no I-9 forms, ID copies or birth dates</td></tr>
+              <tr><td>A manager leaves</td><td>Their items move to the owner automatically, with an alert</td></tr>
+              <tr><td>A vendor works on site uninsured</td><td>Red flag when an active vendor's certificate of insurance is expired or missing</td></tr>
+              <tr><td>Unannounced health inspections</td><td>Readiness cards: last result and open corrections with their own deadlines</td></tr>
+              <tr><td>Nobody finishes setup</td><td>Guided setup per hotel with progress; "doesn't apply" must be chosen, not assumed</td></tr>
+            </tbody>
+          </table>
+          <p class="muted small" style="margin-top:12px">Full plan: <code>plans/contract-compliance-plan.md</code> in the repository.</p>
+        </div>
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="section-head"><span class="section-num">1.6</span><h2>Roadmap</h2><p class="muted small">Phase 0 decides go / no-go before any guest data is collected.</p></div>
         <div class="card table-wrap" style="padding:0">
           <table>
             <thead><tr><th scope="col">Phase</th><th scope="col">Weeks</th><th scope="col">Deliverable</th><th scope="col">Exit criteria</th></tr></thead>
             <tbody>
-              <tr><td><strong>0 · Gatekeeping</strong></td><td>1–2</td><td>Franchise-agreement data clauses, scanner vendor API access and terms, lawyer sign-off on prefilling from the ID scan, confirm daily report exports</td><td>Written go / no-go</td></tr>
+              <tr><td><strong>0 · Gatekeeping</strong></td><td>1–2</td><td>Franchise-agreement data clauses, scanner vendor API access and terms, lawyer sign-off on prefilling from the ID scan; verify each hotel's permit and inspection list, confirm daily report exports</td><td>Written go / no-go</td></tr>
               <tr><td><strong>1 · MVP registry</strong></td><td>3–8</td><td>Guests, stays, kids and pets, flags, consent, audit log, tablet check-in, privacy notice at both desks</td><td>80%+ of check-ins captured for 4 weeks</td></tr>
               <tr><td><strong>2 · Automation</strong></td><td>9–12</td><td>Daily CSV import for both brands, company accounts, duplicate-merge screen</td><td>Staff no longer type stay dates</td></tr>
               <tr><td><strong>3 · Retention</strong></td><td>13+</td><td>Repeat-guest reports, negotiated-account outreach, consented email, housekeeping forecast</td><td>First repeat accounts converted</td></tr>
+              <tr><td><strong>4 · Contracts &amp; compliance</strong></td><td>14–18</td><td>Tracker, dashboard, proof-required renewals, guided setup, weekly digest with heartbeat, vendor insurance certificates</td><td>Every item verified; no missed action-by date for one quarter</td></tr>
             </tbody>
           </table>
         </div>
       </div>
 
       <div class="section">
-        <div class="section-head"><span class="section-num">1.6</span><h2>Cost &amp; open questions</h2></div>
+        <div class="section-head"><span class="section-num">1.7</span><h2>Cost &amp; open questions</h2></div>
         <div class="grid two">
           <div class="card">
             <h3>Running cost (approximate)</h3>
@@ -221,6 +273,7 @@
               <tbody>
                 <tr><td>Supabase Pro (database, auth, daily backups)</td><td class="tnum" style="text-align:right">~$25 / mo</td></tr>
                 <tr><td>Vercel Hobby, or Pro per developer seat</td><td class="tnum" style="text-align:right">$0–20 / mo</td></tr>
+                <tr><td>Email service for reminders (approximate)</td><td class="tnum" style="text-align:right">$0–20 / mo</td></tr>
                 <tr><td>Enterprise licenses</td><td class="tnum" style="text-align:right">None</td></tr>
               </tbody>
             </table>
@@ -234,6 +287,8 @@
               <li>Which scanner vendor is in use? Does it have an API the check-in screen can call, and do its terms allow prefilling name and city / state?</li>
               <li>Are the two hotels separate legal entities? (affects overtime across both)</li>
               <li>Are work crews the main repeat business?</li>
+              <li>What cooking equipment does each breakfast use? (decides whether a kitchen hood is required)</li>
+              <li>Is each pool indoor or outdoor? Do any contracts require certified mail to cancel?</li>
             </ol>
           </div>
         </div>
@@ -244,14 +299,14 @@
     <section id="panel-database" class="page" role="tabpanel" aria-labelledby="tab-database" hidden>
       <div class="cover" style="padding-bottom:32px">
         <p class="eyebrow">Database design</p>
-        <h1>Twelve tables. The ID image never lands in one.</h1>
-        <p class="lead">The registry keeps a <strong>read-only copy</strong> of rooms and reservations and never creates, changes or cancels a booking. It owns only what the brand systems don't have: one guest across both hotels, the travel party, pets, flags and consent.</p>
-        <div class="legend"><span class="badge registry">Registry-owned</span><span class="badge copy">Property-system copy · read-only</span></div>
+        <h1>Twenty tables. The ID image never lands in one.</h1>
+        <p class="lead">The registry keeps a <strong>read-only copy</strong> of rooms and reservations and never creates, changes or cancels a booking. It owns only what the brand systems don't have: one guest across both hotels, the travel party, pets, flags and consent. Eight more tables track the contracts, licenses and inspections that keep both hotels open.</p>
+        <div class="legend"><span class="badge registry">Registry-owned</span><span class="badge copy">Property-system copy · read-only</span><span class="badge ops">Contracts &amp; compliance</span></div>
       </div>
 
       <div class="section wide">
         <div class="section-head"><span class="section-num">2.1</span><h2>Entity relationship diagram</h2><p class="muted small">Crow's-foot notation: the forked end of a line is the "many" side. Scroll sideways on small screens.</p></div>
-        <div class="card diagram erd"><div class="mermaid-target" data-diagram="erd" role="img" aria-label="Entity relationship diagram of the twelve registry tables. Full column lists follow in section 2.2."><p class="placeholder">Loading diagram…</p></div></div>
+        <div class="card diagram erd"><div class="mermaid-target" data-diagram="erd" role="img" aria-label="Entity relationship diagram of the twenty tables: twelve for the guest registry and eight for contracts and compliance. Full column lists follow in section 2.2."><p class="placeholder">Loading diagram…</p></div></div>
       </div>
 
       <div class="section wide">
@@ -277,15 +332,17 @@
     <!-- ───────── 03 · DEMO ───────── -->
     <section id="panel-demo" class="page" role="tabpanel" aria-labelledby="tab-demo" hidden>
       <div class="demo-banner">
-        <span><svg class="i" aria-hidden="true"><use href="#i-info"/></svg>Demo data: fictional guests and staff, saved only in this browser.</span>
+        <span><svg class="i" aria-hidden="true"><use href="#i-info"/></svg>Demo data: fictional guests, staff, vendors and contracts, saved only in this browser.</span>
         <button id="reset-demo" class="btn ghost small"><svg class="i sm" aria-hidden="true"><use href="#i-reset"/></svg>Reset demo</button>
       </div>
       <div class="subtabs" role="tablist" aria-label="Demos">
         <button role="tab" id="sub-guests" aria-controls="demo-guests" data-sub="guests"><svg class="i" aria-hidden="true"><use href="#i-user"/></svg>3a · Guest Registry</button>
         <button role="tab" id="sub-staff" aria-controls="demo-staff" data-sub="staff"><svg class="i" aria-hidden="true"><use href="#i-calendar"/></svg>3b · Staff Scheduler</button>
+        <button role="tab" id="sub-contracts" aria-controls="demo-contracts" data-sub="contracts"><svg class="i" aria-hidden="true"><use href="#i-clipboard"/></svg>3c · Contracts &amp; Compliance</button>
       </div>
       <div id="demo-guests" role="tabpanel" aria-labelledby="sub-guests"></div>
       <div id="demo-staff" role="tabpanel" aria-labelledby="sub-staff" hidden></div>
+      <div id="demo-contracts" role="tabpanel" aria-labelledby="sub-contracts" hidden></div>
     </section>
   </main>
 </div>
