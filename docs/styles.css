@@ -261,7 +261,7 @@ tbody tr:last-child td { border-bottom: 0; }
   border-radius: var(--radius-md); padding: var(--s-2) var(--s-4); font-size: 14px; margin-bottom: var(--s-5);
 }
 .demo-banner span { display: inline-flex; gap: var(--s-2); align-items: center; }
-.subtabs { display: inline-flex; gap: 2px; padding: 3px; background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius); margin-bottom: var(--s-5); }
+.subtabs { display: inline-flex; flex-wrap: wrap; max-width: 100%; gap: 2px; padding: 3px; background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius); margin-bottom: var(--s-5); }
 .subtabs button { background: none; border: 0; border-radius: var(--radius-sm); padding: 8px 16px; min-height: 40px; font-weight: 500; color: var(--muted); display: inline-flex; gap: var(--s-2); align-items: center; transition: background .2s var(--ease), color .2s var(--ease); }
 .subtabs button[aria-selected="true"] { background: var(--elevated); color: var(--ink); font-weight: 700; box-shadow: var(--shadow); }
 
@@ -373,7 +373,7 @@ dialog .actions .btn.danger { margin-right: auto; }
 .mono { font-family: var(--font-mono); font-size: 13.5px; }
 textarea { font: inherit; font-size: 16px; color: var(--ink); background: var(--elevated); border: 1px solid var(--border-strong); border-radius: var(--radius); padding: 10px 12px; width: 100%; margin-top: 6px; resize: vertical; font-weight: 400; }
 textarea:focus { outline: 2px solid var(--ring); outline-offset: 0; border-color: var(--ring); }
-.badge:not(.registry):not(.copy) { background: var(--surface-2); color: var(--ink-2); border-color: var(--border); }
+.badge:not(.registry):not(.copy):not(.ops):not(.ok):not(.bad) { background: var(--surface-2); color: var(--ink-2); border-color: var(--border); }
 
 .viewnav { display: flex; gap: var(--s-1); flex-wrap: wrap; border-bottom: 1px solid var(--border); margin-bottom: var(--s-5); }
 .viewnav button { display: inline-flex; align-items: center; gap: var(--s-2); background: none; border: 0; border-bottom: 3px solid transparent; font-size: 14px; margin-bottom: -1px; padding: 10px 14px; min-height: 44px; font-weight: 500; color: var(--muted); transition: color .15s var(--ease); }
@@ -426,3 +426,18 @@ ul.plain li { padding: 2px 0; }
 .hero { display: block; margin: 0 0 var(--s-6); border-radius: var(--radius-md); overflow: hidden; box-shadow: var(--shadow-lg); background: var(--surface-2); }
 .hero img { display: block; width: 100%; height: auto; aspect-ratio: 800 / 794; object-fit: cover; }
 @media (min-width: 700px) { .hero img { aspect-ratio: 2 / 1; } }
+
+/* ── 3c Contracts & compliance ── */
+.badge.ops { background: var(--success-bg); color: var(--success); border-color: var(--success-line); }
+.badge.ok { background: var(--success-bg); color: var(--success); border-color: var(--success-line); }
+.badge.bad { background: var(--danger-bg); color: var(--danger); border-color: var(--danger-line); }
+.warn-text { color: var(--warning); font-weight: 600; }
+.kpis.six { grid-template-columns: repeat(2, 1fr); }
+@media (min-width: 700px) { .kpis.six { grid-template-columns: repeat(3, 1fr); } }
+@media (min-width: 1100px) { .kpis.six { grid-template-columns: repeat(6, 1fr); } }
+.progress { height: 10px; border-radius: 99px; background: var(--surface-2); border: 1px solid var(--border); overflow: hidden; margin: var(--s-2) 0; }
+.progress > span { display: block; height: 100%; background: var(--primary-ink); }
+.c-list { margin-bottom: var(--s-4); }
+.email h4 { font-size: 14px; margin: var(--s-3) 0 var(--s-1); }
+.email ul { padding-left: 18px; font-size: 14px; line-height: 1.6; }
+@media (max-width: 600px) { .alert:has(> .btn) { flex-wrap: wrap; } .alert:has(> .btn) > div { min-width: calc(100% - 40px); } }

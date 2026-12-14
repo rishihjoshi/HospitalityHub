@@ -89,3 +89,58 @@ test('demo staff: shifts reference real staff/hotels and the forecast shows some
   }
   assert.ok(short > 0, 'demo should show at least one short day');
 });
+
+/* ── 3c Contracts & compliance ── */
+const C = load('demo-contracts.json');
+
+test('demo contracts: referential integrity and required fields', () => {
+  const props = new Set(G.properties.map(p => p.id));
+  const vendors = new Set(C.vendors.map(v => v.id));
+  const names = new Set(C.people.map(p => p.name));
+  const cats = new Set(['permit', 'inspection', 'contract', 'insurance', 'franchise', 'certification']);
+  const ids = C.items.map(i => i.id);
+  assert.equal(new Set(ids).size, ids.length, 'unique ids');
+  for (const i of C.items) {
+    assert.ok(i.propertyIds.length && i.propertyIds.every(p => props.has(p)), i.id);
+    assert.ok(cats.has(i.category), i.id);
+    assert.match(i.due, /^\d{4}-\d{2}-\d{2}$/, i.id);
+    assert.ok(i.verifySource, `${i.id} must say who to verify with`);
+    assert.ok(names.has(i.owner), `${i.id} owner`);
+    if (i.vendorId) assert.ok(vendors.has(i.vendorId), i.id);
+    if (i.autoRenew) assert.ok(i.noticeDays > 0 && i.noticeMethod, `${i.id} needs notice days and method`);
+    if (i.costSplit) assert.equal(Object.values(i.costSplit).reduce((a, b) => a + b, 0), 1, i.id);
+  }
+  for (const r of [...C.readiness, ...C.routine]) assert.ok(props.has(r.propertyId), r.id);
+});
+
+test('demo contracts: both hotels carry pool, elevator and breakfast items', () => {
+  for (const p of ['s8', 'qi']) {
+    const titles = C.items.filter(i => i.propertyIds.includes(p)).map(i => i.title.toLowerCase()).join('|');
+    for (const word of ['pool', 'elevator', 'breakfast']) assert.ok(titles.includes(word), `${p} ${word}`);
+  }
+});
+
+test('demo contracts: dashboard has something in every bucket and every red-team flag', async () => {
+  const { actionBy, dueBucket, coiStatus } = await import('../docs/logic.js');
+  const live = C.items.filter(i => i.applies !== false);
+  const buckets = new Set(live.map(i => dueBucket(actionBy(i, C.holidays), C.anchor)));
+  for (const b of ['overdue', 'this_month', 'next_month', 'later']) assert.ok(buckets.has(b), b);
+  assert.ok(live.some(i => i.due < C.anchor), 'an expired item');
+  assert.ok(live.some(i => !i.verified), 'unverified starter items');
+  assert.ok(C.items.some(i => i.applies === false) && C.items.some(i => i.applies === null), '"doesn\'t apply" and "to confirm"');
+  assert.ok(C.items.some(i => i.propertyIds.length === 2), 'a shared contract');
+  assert.ok(C.items.some(i => i.costVisibility === 'owner'), 'owner-only costs');
+  const active = new Set(C.items.map(i => i.vendorId));
+  assert.ok(C.vendors.some(v => active.has(v.id) && v.coiRequired && ['expired', 'missing'].includes(coiStatus(v.coiExpires, C.anchor))), 'vendor COI flag');
+});
+
+test('all demo data is fictional: 555-01xx phones, example.com emails, DEMO- references, no HR identifiers', () => {
+  const files = ['demo-guests.json', 'demo-staff.json', 'demo-contracts.json'];
+  for (const f of files) {
+    const text = readFileSync(new URL(`../docs/data/${f}`, import.meta.url), 'utf8');
+    for (const ph of text.match(/\(?\b\d{3}\)?[ .-]\d{3}[ .-]\d{4}\b/g) ?? []) assert.match(ph, /555[ .-]01\d\d$/, `${f}: ${ph}`);
+    for (const em of text.match(/[\w.+-]+@[\w-]+(\.[\w-]+)+/g) ?? []) assert.match(em, /(@|\.)example\.com$/, `${f}: ${em}`);
+    assert.doesNotMatch(text, /\b\d{3}-\d{2}-\d{4}\b|"(ssn|dob|i9|dateOfBirth)"/i, `${f}: HR identifiers`);
+  }
+  for (const i of C.items) assert.match(i.ref, /^DEMO-/, i.id);
+});
